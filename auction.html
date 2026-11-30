@@ -857,7 +857,7 @@ function histStats(ms) {
       h.f[m.type === "s" ? (G(id) === "f" ? "ws" : "ms") : mixed ? "xd" : "md"][k]++; var dd = h.days[d] || (h.days[d] = [0, 0]); dd[k]++; }
     A.forEach(function (id) { add(id, sa > sb); }); B.forEach(function (id) { add(id, sb > sa); });
   });
-  Object.keys(H).forEach(function (k) { var h = H[k]; h.days = Object.keys(h.days).sort().map(function (d) { return [d.slice(5), h.days[d][0], h.days[d][1]]; }); });
+  Object.keys(H).forEach(function (k) { var h = H[k]; h.days = Object.keys(h.days).sort().map(function (d) { return d.slice(5) + "|" + h.days[d][0] + "|" + h.days[d][1]; }); });
   return H;
 }
 var OUTDEC = ["dt9kq2cm", "djtk2z2k", "fe2cw2au", "62ryzn4f", "kuoi4r4q", "0m79f1i0", "nd55ln0s", "k8dzzu05", "5qmjktsd", "dsbmvh8o"];
@@ -1150,7 +1150,7 @@ function setupView() {
   });
   h += '<div class="ctl" style="margin-top:12px"><button class="cb wide" data-act="addPlayer">＋ Add a new player</button></div>';
   var q = rows.filter(function (r) { return r.kind === "q"; }).length, cs = TEAMS.map(function (t) { return UI.setup.caps[t]; }), capBad = cs.some(function (c, i) { return !c || cs.indexOf(c) !== i; });
-  h += '<div class="note" style="margin-top:14px">Start prices: A 24 · B 16 · C 10 · D 6 · Women 16 · Reserves 6. Squads: captain + 3 men + 1 woman, plus an optional 6th (an extra man or a reserve). Order on the night: Tier A, Tier B, Women, Tier C, Tier D, then reserves. Within each group the next player is drawn at random, live on the big screen.</div>';
+  h += '<div class="note" style="margin-top:14px">Start prices: A ' + START.A + ' · B ' + START.B + ' · C ' + START.C + ' · D ' + START.D + ' · Women ' + START.W + '. Wallet S$' + WALLET + 'M. Squads: captain + 3 men + 1 woman, plus an optional 4th man. Order on the night: Tier A, Tier B, Women, Tier C, Tier D, then reserves. Within each group the next player is drawn at random, live on the big screen.</div>';
   h += capBad ? '<button class="cb" style="width:100%;margin-top:12px" disabled>Pick four different captains first</button>' : q ? '<button class="cb" style="width:100%;margin-top:12px" disabled>Choose for the ' + q + " new player" + (q > 1 ? "s" : "") + " first</button>" : '<button class="cb pk" style="width:100%;margin-top:12px" data-act="startAuction">Start the auction</button>';
   h += '<div class="note">Photos: tap Photo and pick a cut-out PNG (background removed) in the What the Smash jersey. Photos save straight away and can be changed any time.</div>';
   return h;
@@ -1277,8 +1277,9 @@ function profileHTML(s) {
   function card(lbl, a, p) { return '<div class="mc2"><span class="k">' + lbl + "</span>" + (p == null ? '<b style="color:var(--dim)">—</b><small>Didn\'t play</small>' : "<b>" + p + "%</b><small>" + a[0] + " won · " + a[1] + " lost · " + (a[0] + a[1]) + " matches</small>") + "</div>"; }
   var dl = po != null && pn != null ? (pn >= po ? '<b style="color:var(--lime)">▲ ' + (pn - po) + "</b><span>POINTS UP</span>" : '<b style="color:#ff5a7a">▼ ' + (po - pn) + "</b><span>POINTS DOWN</span>") : pn != null ? '<b style="color:var(--gold)">NEW</b><span>IN NOVEMBER</span>' : '<b style="color:var(--dim)">—</b><span>&nbsp;</span>';
   x += '<div class="mon">' + card("OCTOBER", h.oct, po) + '<div class="dl">' + dl + "</div>" + card("NOVEMBER", h.nov, pn) + "</div>";
-  var mx = Math.max.apply(null, [1].concat(h.days.map(function (d) { return d[1] + d[2]; }))), unit = 112 / mx, bars = "", lastMo = "";
-  h.days.forEach(function (d, i) {
+  var days = (h.days || []).map(function (x) { if (typeof x !== "string") return x; var a = x.split("|"); return [a[0], +a[1] || 0, +a[2] || 0]; });
+  var mx = Math.max.apply(null, [1].concat(days.map(function (d) { return d[1] + d[2]; }))), unit = 112 / mx, bars = "", lastMo = "";
+  days.forEach(function (d, i) {
     var mo = d[0].slice(0, 2); if (lastMo && mo !== lastMo) bars += '<div class="sep"></div>'; lastMo = mo;
     var day = +d[0].slice(3), lab = day + (mo === "10" ? " Oct" : " Nov"), p = Math.round(d[1] / (d[1] + d[2]) * 100), dly = (0.5 + i * 0.12) + "s";
     bars += '<div class="c"><em style="color:' + (p >= 50 ? "var(--lime)" : "#ff8aa0") + '">' + p + '%</em><i class="w" style="height:' + d[1] * unit + "px;animation-delay:" + dly + '"></i><i class="l" style="height:' + d[2] * unit + "px;animation-delay:" + dly + '"></i><span>' + lab + "</span></div>";
