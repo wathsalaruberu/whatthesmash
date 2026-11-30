@@ -293,6 +293,7 @@ body.scr{overflow:hidden;height:100vh}
 .nums .n .k{font-size:16px}
 .nums .n b{display:block;font-size:76px;font-weight:900;font-style:italic;line-height:1.1;margin-top:120px}
 .nums .n img{height:300px;max-width:100%;object-fit:contain;display:block;margin:10px auto 0}
+.nums .n .ini{height:300px;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:900;font-style:italic;color:var(--t);opacity:.85;margin-top:10px}
 .nums .n p{font-size:24px;font-weight:800;margin-top:6px}
 .spend{position:absolute;left:80px;right:80px;bottom:70px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
 .spend .t{border-radius:20px;padding:18px 22px;animation:up .6s 1s both}
@@ -391,6 +392,13 @@ body.scr{overflow:hidden;height:100vh}
 /* tier intro */
 .tin{position:absolute;inset:0;z-index:26;overflow:hidden;background:radial-gradient(900px 700px at 30% 45%,rgba(192,44,255,.45),rgba(255,23,79,.18) 50%,#06060C 80%),#06060C}
 .tin canvas{position:absolute;inset:0}
+.tin.meet .tbw{left:110px;top:40px;width:380px;height:380px}.tin.meet .tb{width:350px}.tin.meet .tw2{width:300px;height:300px;font-size:140px}
+.tin.meet .ttx{left:540px;top:95px}.tin.meet .ttx h1{font-size:160px}
+.tin.meet .tfc{left:80px;right:80px;top:450px;bottom:60px;justify-content:center;align-items:flex-end;gap:30px}
+.tin.meet .tfc .f{width:320px;animation:meetIn .8s cubic-bezier(.2,1.4,.4,1) both}
+.tin.meet .tfc img,.tin.meet .tfc span{width:320px;height:440px;border-radius:30px;object-fit:cover;object-position:center top;font-size:110px;box-shadow:0 0 0 3px #ffffff30,0 24px 40px #000a}
+.tin.meet .tfc b{font-size:40px;font-style:italic;font-weight:900;text-transform:uppercase;margin-top:14px;text-shadow:0 4px 0 #3a1050}
+@keyframes meetIn{from{opacity:0;transform:translateY(80px) scale(.8)}to{opacity:1;transform:none}}
 .tin .tbw{position:absolute;left:220px;top:190px;width:560px;height:560px;display:grid;place-items:center;animation:tbIn .8s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes tbIn{from{opacity:0;transform:scale(2.6) rotate(-18deg);filter:blur(16px)}}
 .tin .tb{width:520px;filter:drop-shadow(0 30px 40px rgba(0,0,0,.7)) drop-shadow(0 0 60px rgba(244,197,66,.45))}
@@ -550,6 +558,7 @@ body.scr{overflow:hidden;height:100vh}
 .su h4{display:flex;justify-content:space-between;align-items:center;font-size:13px;letter-spacing:.16em;color:var(--sub);font-weight:800;margin:18px 0 6px}
 .sr{display:grid;grid-template-columns:36px 1fr 62px 54px 28px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--ed)}
 .sr .a{width:36px;height:36px;border-radius:10px;object-fit:cover;object-position:center 15%;background:#24233f;display:grid;place-items:center;font-size:12px;font-weight:900}
+select[data-cap]{height:40px;border-radius:10px;background:#0b0a18;color:#fff;border:1px solid var(--t);padding:0 10px;font-size:15px;font-weight:700;font-family:inherit}
 .sr input,.sr select{height:36px;border-radius:9px;background:#0b0a18;border:1px solid var(--ed);padding:0 6px;font-size:14px;width:100%;min-width:0}
 .sr .mv{display:flex;flex-direction:column;gap:2px}
 .sr .mv button{height:17px;border-radius:5px;background:#24233f;font-size:10px;line-height:1}
@@ -586,7 +595,7 @@ var TM = {
   gladiators: { n: "Gladiators", c: "#8424C2", c2: "#4A0F70", d: "#15041f", fw: ["#A63BE8", "#FFFFFF", "#D9A6FF", "#F4C542"] },
   spartans: { n: "Spartans", c: "#FF7A1A", c2: "#A9420A", d: "#2a1103", fw: ["#FF7A1A", "#FFFFFF", "#FFC08A", "#F4C542"] }
 };
-var WALLET = 200, KEEP = 6, MEN = 3, WOMEN = 1, FIRST = 20000, AFTER = 10000, INTRO = 3500, CLOSE_GRACE = 900;
+var WALLET = 200, KEEP = 6, MEN = 3, WOMEN = 1, EXTRA = 1, FIRST = 20000, AFTER = 10000, INTRO = 3500, CLOSE_GRACE = 900;
 var START = { A: 24, B: 16, C: 10, D: 6, W: 16, R: 6 };
 var INCS = [1, 2, 5, 10, 20];
 var NICK = { "7yh8xz9n": "Thilina", djtj89a3: "Sagara", j5kioj5s: "Hasanga", "62ryzn4f": "Upeka" };
@@ -597,6 +606,7 @@ if (TEST && Q.get("fast")) { FIRST = 8000; AFTER = 5000; }
 var L = null, LREADY = false, P = {}, T = {}, C = {}, ME = { uid: "", pid: "", lead: false, team: "" }, AUTHED = false, AUTHKNOWN = false, BASEOK = false;
 var OFF = 0, UI = { inc: 0, pend: {}, lastLead: "", lastPrice: -1, lastCur: "", lastNb: -1, setup: null, view: "" };
 var db = null, FBA = null, API = null, PICS = {};
+var TEAMQ = TM[Q.get("team")] ? Q.get("team") : "", CAPT = { team: "", known: false, unsub: null }, KEYS = { pins: {}, phones: {}, on: false };
 
 /* ---------- small helpers ---------- */
 function $(id) { return document.getElementById(id); }
@@ -613,7 +623,9 @@ function photo(pid) { var x = PICS[pid]; if (x) return x.img; var p = P[pid]; re
 function nm(pid) { var l = L && L.lots ? L.lots.filter(function (x) { return x.id === pid; })[0] : null; if (l && l.name) return l.name; if (L && L.names && L.names[pid]) return L.names[pid]; if (NICK[pid]) return NICK[pid]; var p = P[pid]; return p ? p.display || p.first || "Player" : "Player"; }
 function ini(pid) { return esc(nm(pid).slice(0, 2).toUpperCase()); }
 function av(pid, cls) { var u = photo(pid) || cut(pid); return u ? '<img class="' + cls + '" src="' + u + '" alt="">' : '<span class="' + cls + '">' + ini(pid) + "</span>"; }
-function capOf(t) { return (T[t] && T[t].captain) || ""; }
+var CAPFIX = { spartans: "7yh8xz9n" };
+function capOf(t) { if (L && L.caps && L.status !== "setup") return L.caps[t] || ""; if (UI.setup && UI.setup.caps) return UI.setup.caps[t] || ""; return (T[t] && T[t].captain) || ""; }
+function defaultCaps() { var o = {}; TEAMS.forEach(function (t) { var f = CAPFIX[t]; o[t] = f && P[f] && !P[f].removed ? f : (T[t] && T[t].captain) || ""; }); return o; }
 function tv(t) { var x = TM[t]; return x ? "--t:" + x.c + ";--t2:" + x.c2 + ";--td:" + x.d : ""; }
 
 /* ---------- auction maths (all take the live state s) ---------- */
@@ -624,15 +636,20 @@ function spent(s, t) { return bought(s, t).reduce(function (a, x) { return a + (
 function wallet(s, t) { return WALLET - spent(s, t); }
 function cnt(s, t) { var b = bought(s, t); return { m: b.filter(function (x) { return x.kind === "m"; }).length, w: b.filter(function (x) { return x.kind === "w"; }).length, r: b.filter(function (x) { return x.kind === "r"; }).length }; }
 function empty(s, t) { var c = cnt(s, t); return Math.max(0, MEN - c.m) + Math.max(0, WOMEN - c.w); }
-function canTake(s, t, lot) { var c = cnt(s, t); if (!lot) return false; if (lot.kind === "m") return c.m < MEN; if (lot.kind === "w") return c.w < WOMEN; return true; }
-function maxBid(s, t, lot) { if (!lot || !canTake(s, t, lot)) return 0; var e = empty(s, t) - (lot.kind === "r" ? 0 : 1); return Math.max(0, wallet(s, t) - KEEP * Math.max(0, e)); }
+function extraUsed(c) { return Math.max(0, c.m - MEN) + c.r; }
+function fills(c, lot) { return (lot.kind === "m" && c.m < MEN) || (lot.kind === "w" && c.w < WOMEN); }
+function canTake(s, t, lot) { var c = cnt(s, t); if (!lot) return false; if (fills(c, lot)) return true; if (lot.kind === "w") return false; return extraUsed(c) < EXTRA; }
+function extraOpen(s, t) { return extraUsed(cnt(s, t)) < EXTRA; }
+function minStart(s, kind, skip) { var m = 0; ((s && s.lots) || []).forEach(function (x) { if (x.kind !== kind || x.id === skip || (x.st !== "queue" && x.st !== "unsold")) return; var p = x.st === "unsold" ? Math.max(1, Math.round(x.start * 0.9)) : x.start; if (!m || p < m) m = p; }); return m || KEEP; }
+function keepFor(s, t, lot) { var c = cnt(s, t), f = fills(c, lot), nm = Math.max(0, MEN - c.m - (f && lot.kind === "m" ? 1 : 0)), nw = Math.max(0, WOMEN - c.w - (f && lot.kind === "w" ? 1 : 0)); return nm * minStart(s, "m", lot.id) + nw * minStart(s, "w", lot.id); }
+function maxBid(s, t, lot) { if (!lot || !canTake(s, t, lot)) return 0; return Math.max(0, wallet(s, t) - keepFor(s, t, lot)); }
 function minNext(s) { return s.lead ? s.price + 1 : s.price; }
 function heat(s) { var n = s.nb || 0; return n >= 8 ? 3 : n >= 4 ? 2 : n >= 1 ? 1 : 0; }
 function bidTeams(s) { var o = {}; (s.bids || []).forEach(function (b) { o[b.team] = 1; }); return Object.keys(o).length; }
 function queue(s) { return ((s && s.lots) || []).filter(function (x) { return x.st === "queue" && x.id !== s.cur; }); }
 function mainLots(s) { return ((s && s.lots) || []).filter(function (x) { return x.kind !== "r"; }); }
 function soldList(s) { return ((s && s.lots) || []).filter(function (x) { return x.st === "sold"; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); }
-var GORD = { D: 0, C: 1, W: 2, B: 3, A: 4, R: 5, U: 6 };
+var GORD = { A: 0, B: 1, W: 2, C: 3, D: 4, R: 5, U: 6 };
 function grpOf(x) { return x.back ? "U" : x.kind === "w" ? "W" : x.kind === "r" ? "R" : (x.tier || "D"); }
 function grpName(g) { return { A: "TIER A", B: "TIER B", C: "TIER C", D: "TIER D", W: "WOMEN", R: "RESERVES", U: "SECOND CHANCE" }[g] || ""; }
 function roundName(lot) { if (!lot) return ""; if (lot.back) return "SECOND CHANCE · 10% OFF"; return lot.kind === "m" ? "TIER " + (lot.tier || "D") + " · MEN" : lot.kind === "w" ? "WOMEN" : "RESERVES"; }
@@ -644,11 +661,11 @@ function lotNo(s, id) { var i = ((s && s.lots) || []).map(function (x) { return 
 function RealAPI() {
   var ref = db.doc(TRIAL ? "auction/trial" : "auction/live"), BIDS = TRIAL ? "auctionTrialBids" : "auctionBids";
   return {
-    onLive: function (cb) { ref.onSnapshot(function (s) { cb(s.exists ? s.data() : null); }, function (e) { console.warn("live", e && e.code); if (e && e.code === "permission-denied") { L = null; LREADY = true; refresh(); return; } toast("Can't reach the auction right now. Check the internet."); }); },
+    onLive: function (cb) { return ref.onSnapshot(function (s) { cb(s.exists ? s.data() : null); }, function (e) { console.warn("live", e && e.code); if (e && e.code === "permission-denied") { L = null; LREADY = true; refresh(); return; } toast("Can't reach the auction right now. Check the internet."); }); },
     tx: function (fn) { return db.runTransaction(function (t) { return t.get(ref).then(function (s) { var n = fn(s.exists ? clone(s.data()) : null); if (n) t.set(ref, n); return n; }); }); },
     del: function () { return ref.delete(); },
     addBid: function (b) { return db.collection(BIDS).add(b).then(function (r) { return r.id; }); },
-    onPics: function (cb) { db.collection("auctionPics").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); cb(o); }, function (e) { console.warn("pics", e && e.code); }); },
+    onPics: function (cb) { return db.collection("auctionPics").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); cb(o); }, function (e) { console.warn("pics", e && e.code); }); },
     setPic: function (pid, v) { return v ? db.doc("auctionPics/" + pid).set(v) : db.doc("auctionPics/" + pid).delete(); },
     onBids: function (lk, cb) { return db.collection(BIDS).where("lk", "==", lk).onSnapshot(function (q) { cb(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); }, function (e) { console.warn("bids", e && e.code); }); }
   };
@@ -827,19 +844,21 @@ function histStats(ms) {
   Object.keys(H).forEach(function (k) { var h = H[k]; h.days = Object.keys(h.days).sort().map(function (d) { return [d.slice(5), h.days[d][0], h.days[d][1]]; }); });
   return H;
 }
+var OUTDEC = ["dt9kq2cm", "djtk2z2k", "fe2cw2au", "62ryzn4f", "kuoi4r4q", "vae7rdln", "0m79f1i0", "nd55ln0s", "k8dzzu05", "5qmjktsd"];
 function buildDraft(ms) {
   var HS = histStats(ms);
   var st = novStats(ms), caps = TEAMS.map(capOf), act2 = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return !p.removed; });
-  var men = act2.filter(function (p) { return p.gender === "m" && st[p.id] && st[p.id][0] + st[p.id][1] >= 5; }).map(function (p) { var w = st[p.id][0], l = st[p.id][1]; return { id: p.id, w: w, l: l, pct: w / (w + l) }; })
+  var men = act2.filter(function (p) { return p.gender === "m" && caps.indexOf(p.id) < 0 && OUTDEC.indexOf(p.id) < 0 && st[p.id] && st[p.id][0] + st[p.id][1] >= 5; }).map(function (p) { var w = st[p.id][0], l = st[p.id][1]; return { id: p.id, w: w, l: l, pct: w / (w + l) }; })
     .sort(function (a, b) { return b.pct - a.pct || (b.w + b.l) - (a.w + a.l); });
   var tier = {}, rank = {}; men.forEach(function (x, i) { tier[x.id] = "ABCD"[Math.min(3, Math.floor(i / 4))]; rank[x.id] = i + 1; });
   var rows = act2.filter(function (p) { return caps.indexOf(p.id) < 0; }).map(function (p) {
     var s = st[p.id] || [0, 0], played = s[0] + s[1], tr = tier[p.id] || (p.gender === "m" ? "D" : ""), kind;
     if (p.gender === "f") kind = (p.team && !p.reserve) ? "w" : "r";
     else if (tier[p.id] && !p.reserve) kind = "m";
-    else kind = p.reserve ? "r" : "q";
+    else kind = p.reserve ? "r" : "m";
     if (p.gender === "f" && !p.team && !p.reserve) kind = "q";
     if (p.reserve && tier[p.id]) kind = "m";
+    if (OUTDEC.indexOf(p.id) >= 0) kind = "x";
     return { id: p.id, hist: HS[p.id] || null, arm: p.arm || "", isNew: !tier[p.id], name: NICK[p.id] || p.display || p.first, kind: kind, tier: p.gender === "m" ? tr : "", start: kind === "w" ? START.W : kind === "r" ? START.R : START[tr] || START.D,
       w: s[0], l: s[1], pct: played ? Math.round(s[0] / played * 100) : null, rank: rank[p.id] || 0, nov: p.team || "", g: p.gender };
   });
@@ -854,7 +873,7 @@ function startAuction() {
   var names = {}; TEAMS.forEach(function (t) { var c = capOf(t); if (c) names[c] = NICK[c] || (P[c] && P[c].display) || ""; });
   var lots = d.map(function (r) { return { id: r.id, name: r.name.trim() || "Player", kind: r.kind, tier: r.kind === "w" ? "" : r.tier, start: Math.max(1, Math.round(+r.start || 1)), w: r.w, l: r.l, pct: r.pct, rank: r.rank, nov: r.nov, hist: r.hist, arm: r.arm, st: "queue", team: "", price: 0 }; });
   var ordered = lots.slice().sort(function (a, b) { return GORD[grpOf(a)] - GORD[grpOf(b)] || a.name.localeCompare(b.name); });
-  return API.tx(function (s) { if (s && s.status !== "setup") return null; return { v: 1, status: "between", cur: "", lots: ordered, names: names, capUids: capUids(), price: 0, lead: "", bids: [], nb: 0, seen: [], rej: {}, lk: "", endsAt: 0, introAt: 0, created: now(), men: men, women: wom }; })
+  return API.tx(function (s) { if (s && s.status !== "setup") return null; return { v: 1, status: "between", cur: "", lots: ordered, names: names, caps: Object.assign({}, UI.setup.caps), capUids: capUids(), price: 0, lead: "", bids: [], nb: 0, seen: [], rej: {}, lk: "", endsAt: 0, introAt: 0, created: now(), men: men, women: wom }; })
     .then(function (r) { if (r) { UI.setup = null; toast("Auction is ready. Open the big screen."); } else toast("An auction is already set up."); }, function (e) { console.warn(e); toast(e && e.code === "permission-denied" ? "Not allowed: the Firebase rules for the auction aren't in place yet." : "That didn't save. Try again."); });
 }
 function addPlayerSheet() {
@@ -880,15 +899,77 @@ function render() {
   if (SCREEN) { document.body.className = "scr"; if (!$("stage")) { app.innerHTML = '<div id="stage"></div><div class="turn">Turn your phone sideways for the full screen</div>' + (TRIAL ? '<div class="trialtag">TEST RUN</div>' : ""); fit(); } renderScreen(); return; }
   document.body.className = "";
   var h = (TEST && !DEMO ? '<div class="test">PRACTICE MODE · NOTHING IS SAVED ONLINE</div>' : "") + trialBar();
+  if (TEAMQ && !TEST && AUTHKNOWN && !ME.uid) { if ($("pinIn") && $("pinIn").dataset.t === TEAMQ) return; app.innerHTML = h + pinView(TEAMQ); return; }
   if (!BASEOK || (!TEST && !AUTHKNOWN)) { app.innerHTML = h + '<div class="ph"><div class="msg p3"><h3>Loading…</h3><p>Getting the auction ready.</p></div></div>'; return; }
+  if (TEAMQ && !TEST && !ME.lead && ME.team !== TEAMQ) {
+    if (AUTHED && !CAPT.known) { app.innerHTML = h + '<div class="ph"><div class="msg p3"><h3>Loading…</h3></div></div>'; return; }
+    if ($("pinIn") && $("pinIn").dataset.t === TEAMQ) return;
+    app.innerHTML = h + pinView(TEAMQ); return;
+  }
   if (!AUTHED && !TEST && !UI.guest) { app.innerHTML = h + signInView(); return; }
   if (ME.lead) app.innerHTML = h + leadView();
   else if (ME.team) app.innerHTML = h + capView();
   else app.innerHTML = h + viewerView();
   tickPhone();
 }
+/* ---------- captain links + PINs ---------- */
+function pinView(t) {
+  var x = TM[t];
+  return '<div class="ph" style="' + tv(t) + '"><div class="si"><img src="' + crest(t) + '" alt=""><h1>' + x.n.toUpperCase() + ' <span style="color:var(--t)">CAPTAIN</span></h1><p>Type the 4-digit PIN the Club Lead sent you.</p>' +
+    '<input id="pinIn" data-t="' + t + '" type="tel" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="• • • •" style="width:100%;font-size:34px;letter-spacing:.5em;text-align:center;padding:14px;border-radius:16px;border:1.5px solid var(--t);background:#14122a;color:#fff;font-weight:900">' +
+    '<button class="cb pk" id="pinBtn" data-act="pin">Enter the auction</button><p class="sm" style="margin-top:18px">Not the ' + x.n + ' captain? Ask the Club Lead for your own link.</p></div></div>';
+}
+function capWatch(u) {
+  if (CAPT.unsub) { try { CAPT.unsub(); } catch (e) {} CAPT.unsub = null; }
+  CAPT.team = ""; CAPT.known = !u; if (!u || TEST) { CAPT.known = true; return; }
+  CAPT.unsub = db.doc("auctionCaps/" + u.uid).onSnapshot(function (d) { var x = d.exists ? d.data() : null; CAPT.team = x && TM[x.team] ? x.team : ""; CAPT.known = true; refresh(); },
+    function (e) { console.warn("cap", e && e.code); CAPT.known = true; refresh(); });
+}
+function doPin() {
+  var pin = (($("pinIn") || {}).value || "").replace(/\D/g, ""), t = TEAMQ;
+  if (pin.length !== 4) { toast("The PIN has 4 digits."); return; }
+  var b = $("pinBtn"); if (b) { b.disabled = true; b.textContent = "Checking…"; }
+  var again = function () { if (b) { b.disabled = false; b.textContent = "Enter the auction"; } };
+  (FBA.currentUser ? Promise.resolve(FBA.currentUser) : FBA.signInAnonymously().then(function (r) { return r.user; }))
+    .then(function (u) { return db.doc("auctionCaps/" + u.uid).set({ team: t, pin: pin, at: firebase.firestore.FieldValue.serverTimestamp() }); })
+    .then(function () { toast("You're in. Good luck, captain!"); }, function (e) {
+      console.warn("pin", e); again(); var c = (e && e.code) || "";
+      toast(c === "permission-denied" ? "That PIN didn't work. Check it with the Club Lead." : /operation-not-allowed|admin-restricted/.test(c) ? "Captain sign-in isn't switched on yet. Tell the Club Lead." : "Couldn't connect. Check the internet and try again.");
+    });
+}
+function keysWatch() {
+  if (KEYS.on || TEST || !db) return; KEYS.on = true;
+  db.collection("auctionKeys").onSnapshot(function (q) { KEYS.pins = {}; q.docs.forEach(function (d) { KEYS.pins[d.id] = d.data().pin; }); render(); }, function (e) { console.warn("keys", e && e.code); KEYS.err = e && e.code; render(); });
+  db.collection("auctionCaps").onSnapshot(function (q) { KEYS.phones = {}; q.docs.forEach(function (d) { var t = d.data().team; KEYS.phones[t] = (KEYS.phones[t] || 0) + 1; }); render(); }, function (e) { console.warn("caps list", e && e.code); });
+}
+function randPin(used) { var p; do { p = String(1000 + Math.floor(Math.random() * 9000)); } while (used.indexOf(p) >= 0); used.push(p); return p; }
+function makePins(only) {
+  var used = TEAMS.map(function (t) { return KEYS.pins[t]; }).filter(Boolean), list = only ? [only] : TEAMS;
+  Promise.all(list.map(function (t) { return db.doc("auctionKeys/" + t).set({ pin: randPin(used) }); }))
+    .then(function () { toast(only ? "New PIN made for " + TM[only].n + ". Send it again." : "PINs made. Copy each captain's message and send it."); }, function (e) { console.warn(e); toast(e && e.code === "permission-denied" ? "Not allowed: the Firebase rules for the auction aren't in place yet." : "That didn't save. Try again."); });
+}
+function capLink(t) { return location.origin + location.pathname + "?team=" + t + (TRIAL ? "&trial=1" : ""); }
+function copyCap(t) {
+  var msg = "What the Smash · Player Auction" + (TRIAL ? " (TEST RUN)" : "") + "\n" + TM[t].n + " captain\n\nYour link: " + capLink(t) + "\nYour PIN: " + KEYS.pins[t] + "\n\nOpen the link on your phone and type the PIN. Keep both private.";
+  var done = function () { toast(TM[t].n + " message copied. Paste it in WhatsApp."); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(done, function () { sheet("<h3>Copy this</h3><textarea style=\"width:100%;height:180px\">" + esc(msg) + "</textarea>"); });
+  else sheet("<h3>Copy this</h3><textarea style=\"width:100%;height:180px\">" + esc(msg) + "</textarea>");
+}
+function kickCaps() { closeSheet(); db.collection("auctionCaps").get().then(function (q) { return Promise.all(q.docs.map(function (d) { return d.ref.delete(); })); }).then(function () { toast("All captain phones signed out."); }, function (e) { console.warn(e); toast("That didn't work. Try again."); }); }
+function capLinksBox(open) {
+  if (TEST) return '<div class="box p3"><span class="k">Captain links + PINs</span><p class="sm" style="margin-top:6px">These work on the real site only. In practice mode, captains use the practice links.</p></div>';
+  var has = TEAMS.some(function (t) { return KEYS.pins[t]; });
+  if (UI.capOpen != null) open = UI.capOpen; var h = '<details class="box p3 capbox"' + (open ? " open" : "") + '><summary class="k" style="cursor:pointer">Captain links + PINs' + (TRIAL ? " · test run" : "") + '</summary>';
+  if (KEYS.err) h += '<p class="sm" style="margin-top:8px;color:var(--pink)">Can\'t read the PINs: the Firebase rules for the auction aren\'t in place yet.</p>';
+  else if (!has) h += '<p class="sm" style="margin-top:8px">Each captain gets a private link and a 4-digit PIN. No Google sign-in needed.</p><button class="cb pk wide" style="width:100%;margin-top:10px" data-act="mkpins">Make the 4 PINs</button>';
+  else {
+    h += TEAMS.map(function (t) { var n = KEYS.phones[t] || 0; return '<div class="row" style="' + tv(t) + ';gap:10px"><img src="' + crest(t) + '" alt="" style="width:34px;height:34px;object-fit:contain;flex:none"><span style="flex:1;min-width:0"><b style="color:var(--t)">' + TM[t].n + '</b><br><span style="font-size:18px;font-weight:900;letter-spacing:.12em">' + esc(KEYS.pins[t] || "—") + '</span> <span class="sm" style="color:' + (n ? "var(--lime)" : "inherit") + '">' + (n ? "✓ " + n + " phone" + (n > 1 ? "s" : "") + " in" : "· no phone in yet") + '</span></span><span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none"><button class="lnk" style="white-space:nowrap" data-act="copycap" data-v="' + t + '">Copy message</button><button class="lnk" style="white-space:nowrap;color:var(--t2,#aab)" data-act="mkpins" data-v="' + t + '">New PIN</button></span></div>'; }).join("");
+    h += '<button class="cb wide" style="width:100%;margin-top:10px" data-act="kickcaps">Sign out every captain phone</button><p class="sm" style="margin-top:8px">A new PIN doesn\'t sign out a phone that\'s already in. Use the button above for that.</p>';
+  }
+  return h + "</details>";
+}
 function signInView() {
-  return '<div class="ph"><div class="si"><img src="' + ((window.ART && ART.logo) || "") + '" alt=""><h1>PLAYER <span class="gt">AUCTION</span></h1><p>Captains and the Club Lead: sign in with the same account you use in the What the Smash app.</p>' +
+  return '<div class="ph"><div class="si"><img src="' + ((window.ART && ART.logo) || "") + '" alt=""><h1>PLAYER <span class="gt">AUCTION</span></h1><p>Club Lead: sign in with the account you use in the What the Smash app. Captains: open the private link the Club Lead sent you.</p>' +
     '<button class="cb pk" data-act="google">Sign in with Google</button><button class="cb" data-act="email">Sign in with email</button><button class="cb" style="margin-top:22px;background:none;box-shadow:none;border:0;color:var(--sub)" data-act="guest">Just watch</button></div></div>';
 }
 function header(img, a, b, chip) { return '<div class="hd2"><img src="' + img + '" alt=""><div><div class="a">' + a + '</div><div class="b">' + b + "</div></div>" + chip + "</div>"; }
@@ -904,10 +985,11 @@ function lotBox(withCtl) {
     '<div class="hb"><b class="gt" id="pPrice">' + M(s.price) + "</b>" + lead + '</div><div class="mini-heat">' + segs + '</div><span class="tw" id="pState">…</span></div>';
 }
 function squadBox(t, s) {
-  var c = capOf(t), b = bought(s, t), h = '<div class="box p3" style="' + tv(t) + '"><div class="top2"><span class="k">My squad · ' + (1 + Math.min(MEN, cnt(s, t).m) + Math.min(WOMEN, cnt(s, t).w)) + ' of 5</span><span class="k" style="color:var(--t)">' + (empty(s, t) ? empty(s, t) + " to fill" : "Full") + "</span></div>";
+  var c = capOf(t), b = bought(s, t), h = '<div class="box p3" style="' + tv(t) + '"><div class="top2"><span class="k">My squad · ' + (1 + Math.min(MEN, cnt(s, t).m) + Math.min(WOMEN, cnt(s, t).w)) + ' of 5' + (extraOpen(s, t) ? "" : " + 1") + '</span><span class="k" style="color:var(--t)">' + (empty(s, t) ? empty(s, t) + " to fill" : extraOpen(s, t) ? "Done · 6th optional" : "Full") + "</span></div>";
   if (c) h += '<div class="pr2">' + av(c, "a") + "<span>" + esc(nm(c)) + "<em>Captain</em></span><b>—</b></div>";
   b.forEach(function (x) { h += '<div class="pr2">' + av(x.id, "a") + "<span>" + esc(x.name) + (x.kind === "r" ? "<em>Reserve</em>" : x.kind === "w" ? "" : x.tier ? '<em style="color:' + TIERCOL[x.tier] + '">' + x.tier + "</em>" : "") + "</span><b>" + M(x.price) + "</b></div>"; });
   var e = empty(s, t); for (var i = 0; i < e; i++) h += '<div class="pr2 em"><i></i><span>Empty spot</span></div>';
+  if (extraOpen(s, t)) h += '<div class="pr2 em"><i></i><span>Optional 6th spot · an extra man or a reserve</span></div>';
   return h + "</div>";
 }
 function capView() {
@@ -924,7 +1006,7 @@ function capView() {
   h += "</div>" + squadBox(t, s);
   if (live && lot) {
     h += lotBox();
-    var why = s.lead === t ? "You're leading" : !canTake(s, t, lot) ? (lot.kind === "w" ? "You already have your woman player" : "Your men's spots are full") : amt > mx ? "You can't go higher (max " + "S$" + mx + "M)" : "";
+    var why = s.lead === t ? "You're leading" : !canTake(s, t, lot) ? (lot.kind === "w" ? "You already have your woman player" : "Your squad is full") : amt > mx ? "You can't go higher (max " + "S$" + mx + "M)" : "";
     h += '<div class="btns">' + INCS.map(function (n) { var dis = !s.lead && false; return '<button class="bt' + (UI.inc === n ? " sel" : "") + '" data-act="inc" data-v="' + n + '"' + (s.lead === t || !canTake(s, t, lot) ? " disabled" : "") + ">+" + n + "M</button>"; }).join("") + "</div>";
     h += '<button class="main" id="bidBtn" data-act="bid" data-v="' + amt + '"' + (why ? " disabled" : "") + "><span>" + (why ? esc(why) : (s.lead ? "BID " : "OPEN AT ") + M(amt)) + "</span></button>";
     if (!s.lead && !why) h += '<div class="note">No bids yet. Tap a + button to open higher than the start price.</div>';
@@ -934,17 +1016,22 @@ function capView() {
     var sl = s.sale && lotOf(s, s.sale.id);
     h += '<div class="msg p3"><h3>' + (s.status === "sold" ? esc(sl ? sl.name : "") + " → " + (TM[s.sale.team] ? TM[s.sale.team].n : "") + " · " + M(s.sale.price) : esc(sl ? sl.name : "") + " went unsold") + "</h3><p>Next player coming up…</p></div>";
   } else if (s.status === "done") h += '<div class="msg p3"><h3>Auction finished</h3><p>Well played, captain.</p></div>';
-  else h += '<div class="msg p3"><h3>Next player coming up</h3><p>' + (queue(s)[0] ? "Up next: " + esc(queue(s)[0].name) : "") + "</p></div>";
+  else h += '<div class="msg p3"><h3>' + (preStart(s) ? "The auction starts soon" : "Next draw coming up") + "</h3><p>" + (preStart(s) ? "Watch the big screen on Google Meet." : "The next player is drawn at random on the big screen.") + "</p></div>";
   return h + "</div>";
 }
 /* ---------- big screen shows (show.html in a full-screen layer) ---------- */
-var SHOWLEN = { trailer: 121500, countdown: 18300, ending: 48500 };
+var SHOWLEN = { trailer: 121500, trailer_np: 121500, countdown: 18300, ending: 48500 };
 function activeShow(s) { var sh = s && s.show; if (!sh) return null; var d = SHOWLEN[sh.kind]; if (d && now() - sh.at > d) return null; return sh; }
-function setShow(kind) { return act(function (s) { s.show = kind === "off" ? null : { kind: kind, at: now() }; if (kind !== "techbreak") s.standby = false; return true; }, kind === "off" ? "Back to the auction screen" : "Playing on the big screen"); }
+function setShow(kind) { return act(function (s) { var t = now(); s.show = kind === "off" ? null : { kind: kind, at: t }; if (kind !== "techbreak") s.standby = false; if (kind === "countdown") { s.started = t; s.meet = { at: t + SHOWLEN.countdown, plan: meetPlan(s) }; } return true; }, kind === "off" ? "Back to the auction screen" : "Playing on the big screen"); }
+/* "Meet the tiers" after the countdown: every group, players appearing one by one */
+var MEET_HEAD = 3000, MEET_PER = 1600, MEET_TAIL = 4500;
+function meetPlan(s) { var gs = [], t = 0; queue(s).forEach(function (x) { var g = grpOf(x); if (gs.indexOf(g) < 0) gs.push(g); }); return gs.map(function (g) { var n = queue(s).filter(function (x) { return grpOf(x) === g; }).length, d = MEET_HEAD + n * MEET_PER + MEET_TAIL, o = { g: g, at: t, d: d }; t += d; return o; }); }
+function meetNow(s) { var m = s && s.meet; if (!m || !m.plan || activeShow(s)) return null; var e = now() - m.at; if (e < 0) return null; for (var i = 0; i < m.plan.length; i++) if (e >= m.plan[i].at && e < m.plan[i].at + m.plan[i].d) return { g: m.plan[i].g, i: i, n: m.plan.length, key: m.at + ":" + i }; return null; }
+function preStart(s) { return !s || s.status === "setup" || (s.status === "between" && !s.started && !s.cur && !(s.lots || []).some(function (x) { return x.st !== "queue"; })); }
 function showsBox(s) {
   var sh = activeShow(s), k = sh ? sh.kind : "", b = function (kind, label, cls) { return '<button class="cb' + (cls || "") + (k === kind ? " dn" : "") + '" data-act="show" data-v="' + kind + '">' + (k === kind ? "● " : "") + label + "</button>"; };
   return '<div class="box p3"><span class="k">Big screen shows</span><div class="ctl" style="margin-top:8px">' +
-    b("waiting", "Starting soon (loop)", " wide") + b("trailer", "▶ Trailer", " wide") + b("countdown", "Countdown → start the auction", " pk wide") + b("intermission", "Intermission (loop)", " wide") + b("ending", "Ending · final squads", " wide") +
+    b("waiting", "Starting soon (loop)", " wide") + b("trailer", "▶ Trailer", " wide") + b("countdown", "Countdown → start the auction", " wide") + b("ending", "Ending · final squads", " wide") +
     (sh ? '<button class="cb go wide" data-act="show" data-v="off">Back to the auction screen</button>' : "") + "</div></div>";
 }
 function showData(s) {
@@ -955,25 +1042,26 @@ function showData(s) {
   return { teams: TEAMS, squads: sq, sold: sold.length, total: s.lots.length, spent: spent, date: "SUNDAY 6 DECEMBER", strip: strip,
     record: rec ? { id: rec.id, name: rec.name, price: rec.price, team: rec.team, img: cut(rec.id) || photo(rec.id) } : { id: "", name: "-", price: 0, team: TEAMS[0], img: "" }, war: war ? { name: war.name, bids: war.nb || 0 } : null };
 }
-var SHOWF = { ready: false, pend: null, key: "" };
-function showPost(m) { var f = $("showFrame"); if (!f) return; if (!SHOWF.ready) { SHOWF.pend = m; return; } f.contentWindow.postMessage(m, "*"); }
-addEventListener("message", function (e) { var m = e.data || {}; if (m.wtsShow === "ready") { SHOWF.ready = true; if (SHOWF.pend) { showPost(SHOWF.pend); SHOWF.pend = null; } } });
+var SHOWF = { ready: false, pend: [], key: "" };
+function showPost(m) { var f = $("showFrame"); if (!f) return; if (!SHOWF.ready) { if (m.wtsPlay || m.wtsStop || m.wtsData) SHOWF.pend.push(m); else SHOWF.pend.push(m); if (SHOWF.pend.length > 20) SHOWF.pend.splice(2, SHOWF.pend.length - 20); return; } f.contentWindow.postMessage(m, "*"); }
+addEventListener("message", function (e) { var m = e.data || {}; if (m.wtsShow === "ready") { SHOWF.ready = true; var q = SHOWF.pend; SHOWF.pend = []; q.forEach(function (x) { showPost(x); }); } });
 function showFrameSync(s) {
   var f = $("showFrame"); if (!f) return false; var sh = activeShow(s);
+  if (!sh && preStart(s) && !(s && s.standby)) sh = { kind: "waiting", at: 1 };
   if (!sh) { if (f.style.display !== "none") { f.style.display = "none"; showPost({ wtsStop: 1 }); SHOWF.key = ""; SCR.key = ""; } return false; }
   f.style.display = "block"; var k = sh.kind + sh.at;
-  if (SHOWF.key !== k) { SHOWF.key = k; showPost({ wtsStop: 1 }); showPost({ wtsData: showData(s), wtsPlay: sh.kind.replace("_np", ""), nopl: /_np$/.test(sh.kind), mute: !!s.mute }); }
+  if (SHOWF.key !== k) { SHOWF.key = k; showPost({ wtsStop: 1 }); showPost({ wtsData: s ? showData(s) : null, wtsPlay: sh.kind.replace("_np", ""), nopl: sh.kind.indexOf("trailer") === 0, mute: !!(s && s.mute) }); }
   else if (sh.kind === "intermission" && SHOWF.dataKey !== JSON.stringify([s.lots.map(function (x) { return x.st + x.team; })])) { SHOWF.dataKey = JSON.stringify([s.lots.map(function (x) { return x.st + x.team; })]); showPost({ wtsData: showData(s), mute: !!s.mute }); }
-  else showPost({ mute: !!s.mute });
+  else showPost({ mute: !!(s && s.mute) });
   return true;
 }
 function trialBar() { return TRIAL ? '<div class="trialbar">TEST RUN · nothing here counts · the real auction is separate</div>' : ""; }
 function leadView() {
-  var s = L, h = '<div class="ph">' + header((window.ART && ART.logo) || "", "CLUB LEAD · AUCTIONEER", 'Control <span class="gt">room</span>', statusChip());
-  if (!s || s.status === "setup") return h + setupView() + "</div>";
-  var lot = curLot(s), live = s.status === "live" || s.status === "paused";
-  h += showsBox(s);
-  h += '<div class="ctl" style="margin-top:12px"><button class="cb wide' + (s.standby ? " dn" : "") + '" data-act="standby">' + (s.standby ? "⚠ TECHNICAL BREAK ON · tap to go back live" : "⚠ Technical break (pauses the clock)") + '</button><button class="cb wide" data-act="mute">' + (s.mute ? "🔇 Big screen sound is OFF · tap to turn on" : "🔊 Big screen sound is ON · tap to mute") + "</button></div>";
+  var s = L, h = '<div class="ph">' + header((window.ART && ART.logo) || "", "CLUB LEAD · AUCTIONEER", 'Control <span class="gt">room</span>', '<span style="display:flex;gap:6px;align-items:center">' + (s && s.status !== "setup" ? '<button class="chip" data-act="mute" title="Big screen sound" style="cursor:pointer">' + (s.mute ? "🔇" : "🔊") + "</button>" : "") + statusChip() + "</span>");
+  if (!s || s.status === "setup") return h + capLinksBox(true) + setupView() + "</div>";
+  var lot = curLot(s), live = s.status === "live" || s.status === "paused", busy = (live || s.status === "show") && lot;
+  if (!busy) h += showsBox(s);
+  h += '<div class="ctl" style="margin-top:12px"><button class="cb wide' + (s.standby ? " dn" : "") + '" data-act="standby">' + (s.standby ? "⚠ TECHNICAL BREAK ON · tap to go back live" : "⚠ Technical break (pauses the clock)") + '</button><span style="display:none">' + "" + "</button></div>";
   if (s.status === "show" && lot) {
     h += '<div class="msg p3" style="text-align:left"><span class="k">DRAWN · ' + grpName(grpOf(lot)) + '</span><h3 style="margin-top:4px">' + esc(lot.name) + '</h3><p>The draw lands on the big screen, then the stats show. Talk about the player, then open the bidding.</p></div>' +
       '<div class="ctl"><button class="cb go wide" data-act="open">OPEN BIDDING · ' + M(lot.start) + '</button><button class="cb wide" data-act="backq">Back to the queue</button></div>';
@@ -991,30 +1079,50 @@ function leadView() {
       (un ? '<button class="cb wide" data-act="back">Bring back ' + un + " unsold at 10% off</button>" : "") +
       '<button class="cb" data-act="undosale">↩ Undo last sale</button><button class="cb" data-act="finish">Finish auction</button></div>';
   }
-  h += '<div class="box p3"><span class="k">Wallets</span><div class="mini4">' + TEAMS.map(function (t) { return '<div style="' + tv(t) + '"><img src="' + crest(t) + '" alt=""><b style="color:var(--t)">' + M(wallet(s, t)) + "</b><small>" + (5 - empty(s, t)) + "/5" + (cnt(s, t).r ? " +" + cnt(s, t).r : "") + "</small></div>"; }).join("") + "</div></div>";
+  if (busy) h += showsBox(s);
+  h += '<div class="box p3"><span class="k">Wallets</span><div class="mini4">' + TEAMS.map(function (t) { return '<div style="' + tv(t) + '"><img src="' + crest(t) + '" alt=""><b style="color:var(--t)">' + M(wallet(s, t)) + "</b><small>" + (5 - empty(s, t)) + "/5" + (extraUsed(cnt(s, t)) ? " +1" : "") + "</small></div>"; }).join("") + "</div></div>";
   var q = queue(s);
   h += '<div class="ctl"><button class="cb wide" data-act="addPlayer">＋ Add a new player to the queue</button></div>';
   h += '<div class="box p3"><div class="top2"><span class="k">Up next · ' + q.length + ' left</span><span class="k">Tap ↑ to bring one up now (skips the draw)</span></div>' + q.slice(0, 30).map(function (x, i) { return '<div class="row">' + av(x.id, "a") + "<span>" + tierTag(x) + esc(x.name) + (photo(x.id) ? "" : ' <button class="lnk" data-act="pic" data-v="' + x.id + '">＋ photo</button>') + '<br><span class="sm">' + roundName(x) + "</span></span><span class=\"pr\">" + M(x.start) + "</span>" + '<button class="lnk" data-act="pick" data-v="' + x.id + '">↑</button>' + "</div>"; }).join("") + "</div>";
   var sold = soldList(s);
   if (sold.length) h += '<div class="box p3"><span class="k">Sold · ' + sold.length + "</span>" + sold.map(function (x) { return '<div class="row" style="' + tv(x.team) + '">' + av(x.id, "a") + "<span>" + esc(x.name) + '<br><span class="sm" style="color:var(--t)">' + TM[x.team].n + '</span></span><span class="pr">' + M(x.price) + "</span></div>"; }).join("") + "</div>";
-  h += '<div class="ctl">' + (DEMO ? "" : '<a class="cb wide" href="auction.html' + (TEST ? "?test=1" : "") + '#screen" target="_blank" style="text-decoration:none">Open the big screen</a>') + '<button class="cb dn wide" data-act="reset">Reset auction…</button></div>';
+  h += capLinksBox(false);
+  h += '<div class="ctl">' + (DEMO ? "" : '<a class="cb wide" href="auction.html' + (TEST ? "?test=1" : TRIAL ? "?trial=1" : "") + '#screen" target="_blank" style="text-decoration:none;color:#fff;display:flex;align-items:center;justify-content:center">📺 Open the big screen</a>') + '<button class="cb dn wide" data-act="reset">Reset auction…</button></div>';
   if (!TEST) h += '<div class="note">Keep this page open during the auction: your phone and the big screen (if you\'re signed in there) run the timer.</div>';
   return h + "</div>";
 }
 function tierTag(x) { if (x.kind === "w") return '<span class="tbs" style="background:var(--pink);color:#fff">W</span>'; return x.tier ? '<span class="tbs" style="background:' + TIERCOL[x.tier] + '">' + x.tier + "</span>" : '<span class="tbs" style="background:#555;color:#fff">R</span>'; }
+function capPicker() {
+  var men = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return !p.removed && p.gender !== "f"; }).sort(function (a, b) { return (NICK[a.id] || a.display || "").localeCompare(NICK[b.id] || b.display || ""); });
+  var taken = TEAMS.map(function (t) { return UI.setup.caps[t]; });
+  return '<div class="box p3"><span class="k">Captains</span>' + TEAMS.map(function (t) {
+    var c = UI.setup.caps[t], dup = c && taken.filter(function (x) { return x === c; }).length > 1;
+    return '<div class="row" style="' + tv(t) + '"><img src="' + crest(t) + '" alt="" style="width:34px;height:34px;object-fit:contain"><span style="color:var(--t);font-weight:800">' + TM[t].n + (dup ? ' <b style="color:var(--pink)">· picked twice</b>' : "") + '</span><select data-cap="' + t + '" style="margin-left:auto;max-width:55%">' + '<option value="">Choose…</option>' +
+      men.map(function (p) { return '<option value="' + p.id + '"' + (p.id === c ? " selected" : "") + ">" + esc(NICK[p.id] || p.display || p.first) + "</option>"; }).join("") + "</select></div>";
+  }).join("") + "</div>";
+}
+function setCap(t, pid) {
+  var su = UI.setup, old = su.caps[t]; su.caps[t] = pid;
+  if (su.rows && su.ms) {
+    var fresh = buildDraft(su.ms), have = {}; su.rows.forEach(function (r) { have[r.id] = 1; });
+    su.rows = su.rows.filter(function (r) { return TEAMS.map(function (x) { return su.caps[x]; }).indexOf(r.id) < 0; });
+    fresh.forEach(function (r) { if (!have[r.id] || r.id === old) { if (!su.rows.some(function (y) { return y.id === r.id; })) su.rows.push(r); } });
+  }
+  render();
+}
 function setupView() {
   if (!UI.setup) {
-    UI.setup = { rows: null, loading: true };
-    loadMatches().then(function (ms) { UI.setup.rows = buildDraft(ms); UI.setup.loading = false; render(); }, function (e) { console.warn(e); UI.setup.loading = false; UI.setup.err = true; render(); });
+    UI.setup = { rows: null, loading: true, caps: defaultCaps() };
+    loadMatches().then(function (ms) { UI.setup.ms = ms; UI.setup.rows = buildDraft(ms); UI.setup.loading = false; render(); }, function (e) { console.warn(e); UI.setup.loading = false; UI.setup.err = true; render(); });
   }
   if (UI.setup.loading) return '<div class="msg p3"><h3>Building the player list…</h3><p>Working out tiers from November results.</p></div>';
   if (UI.setup.err) return '<div class="msg p3"><h3>Couldn\'t load the results</h3><p>Check the internet and reload.</p></div>';
-  var rows = UI.setup.rows, h = '<div class="msg p3" style="text-align:left"><h3>Set up the auction</h3><p>Tiers come from November win %. For each player choose <b>In auction</b>, <b>Reserve</b> or <b>Not playing</b>. Captains are kept on their teams: ' + TEAMS.map(function (t) { return esc(NICK[capOf(t)] || (P[capOf(t)] || {}).display || "?") + " (" + TM[t].n + ")"; }).join(", ") + ".</p></div>";
+  var rows = UI.setup.rows, h = '<div class="msg p3" style="text-align:left"><h3>Set up the auction</h3><p>Tiers come from November win %. For each player choose <b>In auction</b>, <b>Reserve</b> or <b>Not playing</b>. Pick the four captains first: they stay on their teams and aren\'t in the auction.</p></div>' + capPicker();
   var rk = { q: 0, m: 1, w: 1, r: 2, x: 3 };
   [["m", "Men"], ["f", "Women"]].forEach(function (g) {
     var list = rows.filter(function (r) { return (g[0] === "m") === (r.g !== "f"); }).sort(function (a, b) { return rk[a.kind] - rk[b.kind] || rows.indexOf(a) - rows.indexOf(b); });
     var inA = list.filter(function (r) { return r.kind === "m" || r.kind === "w"; }).length, res = list.filter(function (r) { return r.kind === "r"; }).length;
-    h += '<div class="su"><h4><span>' + g[1] + " · " + inA + " in auction" + (res ? " · " + res + " reserve" + (res > 1 ? "s" : "") : "") + "</span><span>" + (g[0] === "m" ? TEAMS.length * MEN + " spots" : TEAMS.length * WOMEN + " spots") + "</span></h4>";
+    h += '<div class="su"><h4><span>' + g[1] + " · " + inA + " in auction" + (res ? " · " + res + " reserve" + (res > 1 ? "s" : "") : "") + "</span><span>" + (g[0] === "m" ? TEAMS.length * MEN + " spots + " + TEAMS.length * EXTRA + " optional" : TEAMS.length * WOMEN + " spots") + "</span></h4>";
     list.forEach(function (r) {
       var i = rows.indexOf(r), main = g[0] === "m" ? "m" : "w", newb = r.kind === "q";
       h += '<div class="sr' + (newb ? " nq" : "") + (r.kind === "x" ? " out" : "") + '">' + av(r.id, "a") + '<input value="' + esc(r.name) + '" data-set="name" data-i="' + i + '">' +
@@ -1028,9 +1136,9 @@ function setupView() {
     h += "</div>";
   });
   h += '<div class="ctl" style="margin-top:12px"><button class="cb wide" data-act="addPlayer">＋ Add a new player</button></div>';
-  var q = rows.filter(function (r) { return r.kind === "q"; }).length;
-  h += '<div class="note" style="margin-top:14px">Start prices: A 24 · B 16 · C 10 · D 6 · Women 16 · Reserves 6. Order on the night: Tier D, Tier C, Women, Tier B, Tier A, then reserves. Within each group the next player is drawn at random, live on the big screen.</div>';
-  h += q ? '<button class="cb" style="width:100%;margin-top:12px" disabled>Choose for the ' + q + " new player" + (q > 1 ? "s" : "") + " first</button>" : '<button class="cb pk" style="width:100%;margin-top:12px" data-act="startAuction">Start the auction</button>';
+  var q = rows.filter(function (r) { return r.kind === "q"; }).length, cs = TEAMS.map(function (t) { return UI.setup.caps[t]; }), capBad = cs.some(function (c, i) { return !c || cs.indexOf(c) !== i; });
+  h += '<div class="note" style="margin-top:14px">Start prices: A 24 · B 16 · C 10 · D 6 · Women 16 · Reserves 6. Squads: captain + 3 men + 1 woman, plus an optional 6th (an extra man or a reserve). Order on the night: Tier A, Tier B, Women, Tier C, Tier D, then reserves. Within each group the next player is drawn at random, live on the big screen.</div>';
+  h += capBad ? '<button class="cb" style="width:100%;margin-top:12px" disabled>Pick four different captains first</button>' : q ? '<button class="cb" style="width:100%;margin-top:12px" disabled>Choose for the ' + q + " new player" + (q > 1 ? "s" : "") + " first</button>" : '<button class="cb pk" style="width:100%;margin-top:12px" data-act="startAuction">Start the auction</button>';
   h += '<div class="note">Photos: tap Photo and pick a cut-out PNG (background removed) in the What the Smash jersey. Photos save straight away and can be changed any time.</div>';
   return h;
 }
@@ -1042,7 +1150,7 @@ function viewerView() {
   var s = L, h = '<div class="ph">' + header((window.ART && ART.logo) || "", "WHAT THE SMASH", 'Player <span class="gt">auction</span>', statusChip());
   if (!s || s.status === "setup") return h + '<div class="msg p3"><h3>Starting soon</h3><p>Keep this page open to follow the auction live.</p></div></div>';
   if ((s.status === "live" || s.status === "paused") && curLot(s)) h += lotBox();
-  h += '<div class="box p3"><span class="k">Teams</span><div class="mini4">' + TEAMS.map(function (t) { return '<div style="' + tv(t) + '"><img src="' + crest(t) + '" alt=""><b style="color:var(--t)">' + M(wallet(s, t)) + "</b><small>" + (5 - empty(s, t)) + "/5</small></div>"; }).join("") + "</div></div>";
+  h += '<div class="box p3"><span class="k">Teams</span><div class="mini4">' + TEAMS.map(function (t) { return '<div style="' + tv(t) + '"><img src="' + crest(t) + '" alt=""><b style="color:var(--t)">' + M(wallet(s, t)) + "</b><small>" + (5 - empty(s, t)) + "/5" + (extraUsed(cnt(s, t)) ? " +1" : "") + "</small></div>"; }).join("") + "</div></div>";
   var sold = soldList(s);
   h += '<div class="box p3"><span class="k">Sold · ' + sold.length + "</span>" + (sold.length ? sold.map(function (x) { return '<div class="row" style="' + tv(x.team) + '">' + av(x.id, "a") + "<span>" + esc(x.name) + '<br><span class="sm" style="color:var(--t)">' + TM[x.team].n + '</span></span><span class="pr">' + M(x.price) + "</span></div>"; }).join("") : '<p class="note">No sales yet.</p>') + "</div>";
   if (!AUTHED && !TEST) h += '<div class="note"><button class="lnk" data-act="signin">Captain or Club Lead? Sign in</button></div>';
@@ -1225,19 +1333,19 @@ function poolHTML(s) {
 }
 
 /* ---------- tier intro: plays when a new group starts ---------- */
-var TIERLEN = 5600;
+var TIERLEN = 9000;
 function tierIntro(s) {
   if (!s || !s.lots) return null;
   var started = s.lots.some(function (x) { return x.st !== "queue"; }) || (s.cur && s.status !== "between");
   if (!started) { var q = queue(s)[0]; return s.opening && q ? { g: grpOf(q), at: s.opening + OPEN_LEN } : null; }
   return s.gIntro || null;
 }
-function tierHTML(s) {
-  var ti = tierIntro(s), g = ti.g, pool = queue(s).filter(function (x) { return grpOf(x) === g; }), st = pool.length ? Math.min.apply(null, pool.map(function (x) { return x.start; })) : 0;
+function tierHTML(s, mn) {
+  var ti = mn || tierIntro(s), g = ti.g, pool = queue(s).filter(function (x) { return grpOf(x) === g; }), st = pool.length ? Math.min.apply(null, pool.map(function (x) { return x.start; })) : 0;
   var badge2 = /^[ABCD]$/.test(g) ? '<img class="tb" src="' + tierImg(g) + '" alt="">' : '<div class="tw2">' + (g === "W" ? "W" : g === "R" ? "R" : "2nd") + "</div>";
   var sub = { A: "THE STARS · FINALE", B: "THE CONTENDERS", C: "THE CHALLENGERS", D: "THE OPENERS", W: "THE WOMEN'S ROUND", R: "THE RESERVES", U: "SECOND CHANCE · 10% OFF" }[g] || "";
-  return '<div class="tin" id="tin"><canvas id="shc" width="1920" height="1080"></canvas><div class="tbw">' + badge2 + '</div><div class="ttx"><span class="k">' + sub + "</span><h1>" + grpName(g) + "</h1><p>" + pool.length + " player" + (pool.length === 1 ? "" : "s") + " · opening at " + M(st) + "</p></div>" +
-    '<div class="tfc">' + pool.slice(0, 8).map(function (x, i) { var u = cut(x.id) || photo(x.id); return '<div class="f" style="animation-delay:' + (1.4 + i * .12) + 's">' + (u ? '<img src="' + u + '" alt="">' : "<span>" + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + "<b>" + esc(x.name) + "</b></div>"; }).join("") + "</div></div>";
+  return '<div class="tin' + (mn ? " meet" : "") + '" id="tin"><canvas id="shc" width="1920" height="1080"></canvas><div class="tbw">' + badge2 + '</div><div class="ttx"><span class="k">' + sub + "</span><h1>" + grpName(g) + "</h1><p>" + pool.length + " player" + (pool.length === 1 ? "" : "s") + " · opening at " + M(st) + "</p></div>" +
+    '<div class="tfc">' + pool.slice(0, 8).map(function (x, i) { var u = cut(x.id) || photo(x.id); return '<div class="f" style="animation-delay:' + (mn ? MEET_HEAD / 1000 + i * MEET_PER / 1000 : 1.4 + i * .12) + 's">' + (u ? '<img src="' + u + '" alt="">' : "<span>" + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + "<b>" + esc(x.name) + "</b></div>"; }).join("") + "</div></div>";
 }
 function tierRun() { SHOW.on = true; showStreaks(); SHOW.speed = 4; setTimeout(function () { SHOW.speed = 1; }, 700); S.whoosh(0, .8); S.braam(.15); S.boom(.2); setTimeout(function () { if ($("tin")) sparks(560, 500); }, 250); S.chime(1.2); }
 /* ---------- full opening (Club Lead plays it once) ---------- */
@@ -1281,7 +1389,7 @@ function endHTML(s) {
   var top = sold.slice().sort(function (a, b) { return b.price - a.price; })[0], war = sold.slice().sort(function (a, b) { return (b.nb || 0) - (a.nb || 0); })[0];
   var cand = sold.filter(function (x) { return x.kind === "m" && /[ABC]/.test(x.tier || ""); }); if (!cand.length) cand = sold;
   var bar = cand.slice().sort(function (a, b) { return a.price / a.start - b.price / b.start; })[0];
-  function card(lbl, x, line) { if (!x) return '<div class="n p3"><span class="k">' + lbl + "</span><b>—</b></div>"; var u = cut(x.id) || photo(x.id); return '<div class="n p3" style="' + tv(x.team) + '"><span class="k">' + lbl + "</span>" + (u ? '<img src="' + u + '" alt="">' : "") + "<p>" + esc(x.name.toUpperCase()) + '</p><p style="color:var(--t)">' + line + "</p></div>"; }
+  function card(lbl, x, line) { if (!x) return '<div class="n p3"><span class="k">' + lbl + "</span><b>—</b></div>"; var u = cut(x.id) || photo(x.id); return '<div class="n p3" style="' + tv(x.team) + '"><span class="k">' + lbl + "</span>" + (u ? '<img src="' + u + '" alt="">' : '<div class="ini">' + esc(x.name.slice(0, 2).toUpperCase()) + "</div>") + "<p>" + esc(x.name.toUpperCase()) + '</p><p style="color:var(--t)">' + line + "</p></div>"; }
   var un = (s.lots || []).filter(function (x) { return x.st === "unsold"; }).length;
   var d1 = '<div class="sc d1"><h2>THE NIGHT IN NUMBERS</h2><div class="nums"><div class="n p3"><span class="k">TOTAL SPENT</span><b class="gt">' + M(tot) + "</b><p>" + sold.length + ' players sold</p><p style="color:var(--sub)">' + un + " unsold</p></div>" +
     card("MOST EXPENSIVE", top, top ? "S$" + top.price + "M · " + TM[top.team].n : "") + card("BIGGEST BIDDING WAR", war, war ? (war.nb || 0) + ((war.nb || 0) === 1 ? " bid · " : " bids · ") + TM[war.team].n : "") + card("BARGAIN OF THE NIGHT", bar, bar ? "S$" + bar.price + "M · " + TM[bar.team].n : "") + "</div>" +
@@ -1308,6 +1416,7 @@ function scrView() {
   if (s.opening && now() - s.opening < OPEN_LEN && !busy(s)) return "opening";
   if (s.status === "done") return "done";
   if (s.status === "show") return drawing(s) ? "draw" : "profile";
+  if (meetNow(s) && s.status === "between") return "meet";
   var ti = tierIntro(s); if (ti && s.status !== "live" && s.status !== "paused" && now() >= ti.at && now() < ti.at + TIERLEN) return "tier";
   if ((s.status === "sold" || s.status === "unsold") && now() - ((s.sale && s.sale.at) || 0) < 9000) return s.status;
   if (s.status === "live" || s.status === "paused") return "board";
@@ -1317,14 +1426,14 @@ function fitText(root) { (root || document).querySelectorAll(".fit").forEach(fun
 function renderScreen() {
   var st = $("stage"), v = scrView(), s = L;
   if (showFrameSync(s)) { SCR.key = ""; return; }
-  var key = v + "|" + sfxOn() + "|" + (s ? [s.status, s.standby, s.opening, s.cur, s.price, s.lead, s.nb, (s.lots || []).map(function (x) { return x.st + x.team; }).join(""), JSON.stringify(TEAMS.map(capOf))].join("|") : "");
+  var key = v + "|" + sfxOn() + "|" + (v === "meet" ? meetNow(s).key : "") + "|" + (s ? [s.status, s.standby, s.opening, s.cur, s.price, s.lead, s.nb, (s.lots || []).map(function (x) { return x.st + x.team; }).join(""), JSON.stringify(TEAMS.map(capOf))].join("|") : "");
   if (key === SCR.key) return; SCR.key = key;
   var signin = !ME.lead && !TEST ? '<button class="s-signin" data-act="signin">Club Lead sign in</button>' : "";
   if (v !== "opening" && OP.on) { opStop(); SHOW.on = false; }
   if (v !== "done" && END.on) endStop();
   if (v === "opening") { if (OP.on !== s.opening) { SHOW.on = false; opStart(s.opening); } return; }
   if (v === "done") { if (!END.on) { st.innerHTML = endHTML(s) + soundBtn(); END.on = true; SHOW.on = true; showStreaks(); endCycle(); } return; }
-  var pre = v === "wait" || v === "standby" || (v === "between" && !s.opening && !s.lots.some(function (x) { return x.st !== "queue"; }));
+  var pre = v === "wait" || v === "standby" || false;
   if (pre) { if (!$("show")) { st.innerHTML = showHTML() + soundBtn() + signin; showStart(); if (v === "standby") { S.whoosh(0, .6); } } else { showFU(); var r4 = $("row4"), nt = showTeams(); if (r4 && SHOW.teams !== nt && !$("show").classList.contains("p2")) { r4.innerHTML = nt; } SHOW.teams = nt; var sb = st.querySelector(".sound"); if (sb) sb.outerHTML = soundBtn(); } return; }
   if (SHOW.on) showStop();
   if (v === "sold" || v === "unsold") { if (SCR.fwFor !== s.sale.at) { st.innerHTML = soldHTML(s, v) + soundBtn() + signin; SCR.fwFor = s.sale.at; fitText(st); setTimeout(function () { fitText(st); }, 700); if (v === "sold") { fireworks(s.sale.team); S.gavel(); S.boom(.45); S.cheer(.5, 4); } else S.fall(); } return; }
@@ -1333,6 +1442,7 @@ function renderScreen() {
   if (v === "done") h += finalHTML(s);
   else {
     if (v === "tier") { st.innerHTML = tierHTML(s) + signin; tierRun(); return; }
+    if (v === "meet") { st.innerHTML = tierHTML(s, meetNow(s)) + soundBtn() + signin; tierRun(); return; }
     h += v === "board" ? heroHTML(s) + bidHTML(s) : v === "profile" ? upNowHTML(s) : v === "draw" ? "" : betweenHTML(s);
     h += (v === "draw" ? "" : nextHTML(s)) + teamsHTML(s) + tickerHTML(s);
     if (s.status === "paused") h += '<div class="pausew"><div>⏸ PAUSED</div></div>';
@@ -1416,7 +1526,7 @@ function teamsHTML(s) {
     var c = capOf(t), b = bought(s, t), main = b.filter(function (x) { return x.kind !== "r"; }), res = b.filter(function (x) { return x.kind === "r"; }), out = live && lot && !canTake(s, t, lot);
     var sq = (c ? av(c, "a") : "") + main.map(function (x) { return av(x.id, "a"); }).join(""); for (var i = 0; i < empty(s, t); i++) sq += "<i></i>"; if (res.length) sq += "<em>+" + res.length + " bench</em>";
     return '<div class="tm p3' + (live && s.lead === t ? " on" : "") + (out ? " out" : "") + '" style="' + tv(t) + '"><div class="hd"><img src="' + crest(t) + '" alt=""><div><div class="n">' + TM[t].n.toUpperCase() + '</div><div class="c">Captain ' + esc(c ? nm(c) : "not set") + '</div></div></div><div class="w"><span>WALLET</span><b>' + M(wallet(s, t)) + "</b></div>" +
-      (live && s.lead === t ? '<span class="bidding">LEADING</span>' : "") + '<div class="sq">' + sq + '</div><div class="mx">' + (live && lot ? (out ? "SQUAD SPOT FULL" : "MAX BID <b>S$" + maxBid(s, t, lot) + "M</b>") : empty(s, t) ? empty(s, t) + " SPOT" + (empty(s, t) > 1 ? "S" : "") + " TO FILL" : "SQUAD COMPLETE") + "</div></div>";
+      (live && s.lead === t ? '<span class="bidding">LEADING</span>' : "") + '<div class="sq">' + sq + '</div><div class="mx">' + (live && lot ? (out ? "SQUAD SPOT FULL" : "MAX BID <b>S$" + maxBid(s, t, lot) + "M</b>") : empty(s, t) ? empty(s, t) + " SPOT" + (empty(s, t) > 1 ? "S" : "") + " TO FILL" : extraOpen(s, t) ? "COMPLETE · 6TH OPTIONAL" : "SQUAD COMPLETE") + "</div></div>";
   }).join("") + "</div>";
 }
 function tickerHTML(s) {
@@ -1493,12 +1603,24 @@ function checkMine() {
   if (L.status === "live" && UI.lastLead === ME.team && L.lead && L.lead !== ME.team && UI.lastLk === L.lk) { toast("Outbid! " + TM[L.lead].n + " bid S$" + L.price + "M"); if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
   UI.lastLead = L.lead; UI.lastLk = L.lk;
 }
-function ensureShowFrame() { if (!SCREEN || $("showFrame")) return; var f = document.createElement("iframe"); f.id = "showFrame"; f.src = "show.html"; f.allow = "autoplay"; f.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:200;display:none;background:#000"; document.body.appendChild(f); }
+function soundGate() {
+  if (!SCREEN || $("sgate") || SCR.gated) return;
+  var g = document.createElement("div"); g.id = "sgate";
+  g.style.cssText = "position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(6,6,12,.82);cursor:pointer;font-family:inherit";
+  g.innerHTML = '<div style="text-align:center;color:#fff"><div style="font-size:90px">🔊</div><div style="font-size:42px;font-weight:900;font-style:italic;margin-top:10px">Click anywhere to start the big screen</div><div style="font-size:22px;color:#c9bfe8;margin-top:12px">This turns the sound on. Share this tab on Google Meet with "Share tab audio" ticked.</div></div>';
+  g.addEventListener("click", function () { SCR.gated = true; try { sfxInit(); } catch (e) {} var f = $("showFrame"); try { if (f && f.contentWindow && f.contentWindow.unlockAudio) f.contentWindow.unlockAudio(); } catch (er) {} g.remove(); SCR.key = ""; SHOWF.key = ""; try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); } catch (e2) {} });
+  document.body.appendChild(g);
+}
+function ensureShowFrame() { soundGate(); if (!SCREEN || $("showFrame")) return; var f = document.createElement("iframe"); f.id = "showFrame"; f.src = "show.html"; f.allow = "autoplay"; f.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:200;display:none;background:#000"; document.body.appendChild(f); }
 document.addEventListener("click", function () { var f = $("showFrame"); try { if (f && f.contentWindow && f.contentWindow.unlockAudio) f.contentWindow.unlockAudio(); } catch (er) {} }, true);
 document.addEventListener("click", function (e) {
   var b = e.target.closest("[data-act]"); if (!b) return; var a = b.dataset.act, v = b.dataset.v;
   if (a === "close") return closeSheet();
   if (a === "google") return googleIn();
+  if (a === "pin") return doPin();
+  if (a === "mkpins") return makePins(v || "");
+  if (a === "copycap") return copyCap(v);
+  if (a === "kickcaps") return confirmIt("Sign out every captain phone?", "Captains will need to open their link and type their PIN again.", "Sign them out", kickCaps);
   if (a === "email") return emailIn();
   if (a === "doEmail") return doEmail();
   if (a === "guest") { UI.guest = true; return render(); }
@@ -1537,8 +1659,10 @@ document.addEventListener("click", function (e) {
   if (a === "picDel") { closeSheet(); return API.setPic(v, null).then(function () { toast("Photo removed"); }); }
   if (a === "startAuction") return confirmIt("Start the auction?", "Wallets start at S$200M. Captains can bid as soon as you bring up the first player.", "Start", startAuction);
 });
+document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("capbox")) UI.capOpen = e.target.open; }, true);
 document.addEventListener("change", function (e) {
-  var x = e.target; if (!x.dataset.set || !UI.setup) return; var r = UI.setup.rows[+x.dataset.i];
+  var x = e.target; if (x.dataset.cap && UI.setup) { setCap(x.dataset.cap, x.value); return; }
+  if (!x.dataset.set || !UI.setup) return; var r = UI.setup.rows[+x.dataset.i];
   if (x.dataset.set === "name") r.name = x.value; else if (x.dataset.set === "start") r.start = +x.value || 1; else if (x.dataset.set === "tier") { r.tier = x.value; if (r.kind === "m") r.start = START[r.tier]; render(); }
 });
 function confirmIt(t, p, yes, fn) { UI.yes = fn; sheet("<h3>" + esc(t) + "</h3><p>" + esc(p) + '</p><div class="ctl"><button class="cb" data-act="close">Cancel</button><button class="cb pk" data-act="yes">' + esc(yes) + "</button></div>"); }
@@ -1580,6 +1704,8 @@ function resolveMe() {
   var pid = ""; Object.keys(P).forEach(function (k) { if (!P[k].removed && (P[k].uids || []).indexOf(uid) >= 0) pid = k; });
   ME.pid = pid; ME.lead = !!uid && ((C.leadUids || []).indexOf(uid) >= 0);
   ME.team = ""; TEAMS.forEach(function (t) { if (pid && capOf(t) === pid) ME.team = t; });
+  if (CAPT.team && !ME.lead) ME.team = CAPT.team;
+  if (ME.lead) keysWatch();
 }
 function syncCaps() {
   if (!ME.lead || !L || TEST) return;
@@ -1599,6 +1725,7 @@ function bootDemo() {
   API.onPics(function (o) { PICS = o; SCR.key = ""; refresh(); });
   setInterval(function () { engTick(); if (SCREEN) { if (L && (L.status === "sold" || L.status === "unsold" || L.status === "show" || L.status === "between" || L.opening || L.show)) renderScreen(); tickScreen(); } else tickPhone(); }, 200);
   addEventListener("resize", fit); addEventListener("hashchange", function () { location.reload(); });
+  ensureShowFrame();
   refresh();
 }
 function boot() {
@@ -1606,14 +1733,17 @@ function boot() {
   if (DEMO) return bootDemo();
   firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore();
   API = TEST ? FakeAPI() : RealAPI();
-  var got = { p: 0, t: 0, c: 0 };
+  var subs = [], got = {}, lastUid = null;
   function ready() { if (got.p && got.t && got.c) { BASEOK = true; refresh(); } }
-  db.collection("players").onSnapshot(function (q) { P = {}; q.docs.forEach(function (d) { var x = d.data(); x.id = d.id; P[d.id] = x; }); got.p = 1; ready(); }, function (e) { console.warn("players", e && e.code); });
-  db.collection("teams").onSnapshot(function (q) { T = {}; q.docs.forEach(function (d) { T[d.id] = d.data(); }); got.t = 1; ready(); }, function (e) { console.warn("teams", e && e.code); });
-  db.doc("config/main").onSnapshot(function (d) { C = d.data() || {}; got.c = 1; ready(); }, function (e) { console.warn("config", e && e.code); });
-  API.onLive(function (v) { L = v; LREADY = true; refresh(); });
-  API.onPics(function (o) { PICS = o; SCR.key = ""; refresh(); });
-  if (!TEST) { FBA = firebase.auth(); FBA.onAuthStateChanged(function (u) { ME.uid = u ? u.uid : ""; AUTHED = !!u; AUTHKNOWN = true; refresh(); }); } else AUTHED = true;
+  function base() {
+    subs.forEach(function (f) { try { f && f(); } catch (e) {} }); subs = []; got = { p: 0, t: 0, c: 0 };
+    subs.push(db.collection("players").onSnapshot(function (q) { P = {}; q.docs.forEach(function (d) { var x = d.data(); x.id = d.id; P[d.id] = x; }); got.p = 1; ready(); }, function (e) { console.warn("players", e && e.code); }));
+    subs.push(db.collection("teams").onSnapshot(function (q) { T = {}; q.docs.forEach(function (d) { T[d.id] = d.data(); }); got.t = 1; ready(); }, function (e) { console.warn("teams", e && e.code); }));
+    subs.push(db.doc("config/main").onSnapshot(function (d) { C = d.data() || {}; got.c = 1; ready(); }, function (e) { console.warn("config", e && e.code); }));
+    subs.push(API.onLive(function (v) { L = v; LREADY = true; refresh(); }));
+    subs.push(API.onPics(function (o) { PICS = o; SCR.key = ""; refresh(); }));
+  }
+  if (!TEST) { FBA = firebase.auth(); FBA.onAuthStateChanged(function (u) { ME.uid = u ? u.uid : ""; AUTHED = !!u; AUTHKNOWN = true; if (ME.uid !== lastUid) { lastUid = ME.uid; KEYS.on = false; base(); } capWatch(u); refresh(); }); } else { AUTHED = true; base(); }
   clockSync(); setInterval(clockSync, 120000);
   setInterval(function () { engTick(); if (SCREEN) { if (L && (L.status === "sold" || L.status === "unsold" || L.status === "show" || L.status === "between" || L.opening || L.show)) renderScreen(); if (L && L.status === "live" && SCR.key.indexOf("board") === 0 && !inIntro(L) && !document.querySelector(".hero")) renderScreen(); tickScreen(); } else { tickPhone(); } }, 200);
   addEventListener("resize", fit); addEventListener("hashchange", function () { SCREEN = /screen/.test(location.hash); SCR.key = ""; ensureShowFrame(); render(); });
