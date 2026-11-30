@@ -623,7 +623,7 @@ function cut(pid) { var x = PICS[pid]; if (x) return x.cut ? x.img : ""; return 
 function photo(pid) { var x = PICS[pid]; if (x) return x.img; var p = P[pid]; return (p && p.photo) || ""; }
 function nm(pid) { var l = L && L.lots ? L.lots.filter(function (x) { return x.id === pid; })[0] : null; if (l && l.name) return l.name; if (L && L.names && L.names[pid]) return L.names[pid]; if (NICK[pid]) return NICK[pid]; var p = P[pid]; return p ? p.display || p.first || "Player" : "Player"; }
 function ini(pid) { return esc(nm(pid).slice(0, 2).toUpperCase()); }
-function av(pid, cls) { var u = photo(pid) || cut(pid); return u ? '<img class="' + cls + '" src="' + u + '" alt="">' : '<span class="' + cls + '">' + ini(pid) + "</span>"; }
+function av(pid, cls) { var c = cut(pid), u = c || photo(pid); if (c) return '<span class="' + cls + '" style="background:#2a1640 url(' + c + ') 50% 4%/185% no-repeat;font-size:0">' + ini(pid) + "</span>"; return u ? '<img class="' + cls + '" src="' + u + '" alt="">' : '<span class="' + cls + '">' + ini(pid) + "</span>"; }
 var CAPFIX = { spartans: "7yh8xz9n" };
 function capOf(t) { if (L && L.caps && L.status !== "setup") return L.caps[t] || ""; if (UI.setup && UI.setup.caps) return UI.setup.caps[t] || ""; return (T[t] && T[t].captain) || ""; }
 function defaultCaps() { var o = {}; TEAMS.forEach(function (t) { var f = CAPFIX[t]; o[t] = f && P[f] && !P[f].removed ? f : (T[t] && T[t].captain) || ""; }); return o; }
@@ -1530,7 +1530,7 @@ function tickScreen() {
 }
 function nextHTML(s) {
   var q = queue(s).slice(0, 5), sold = soldList(s).length, tot = s.lots.length;
-  return '<div class="next p3"><h4>STILL IN THE DRAW</h4>' + (q.length ? q.map(function (x) { var u = photo(x.id) || cut(x.id); return '<div class="nx">' + (u ? '<img class="nph" src="' + u + '" alt="">' : '<span class="nph">' + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + (x.tier && x.kind !== "w" ? '<img class="tsm" src="' + tierImg(x.tier) + '" alt="">' : "") + '<div><div class="nn">' + esc(x.name) + '</div><div class="tt">' + (x.kind === "w" ? "Women" : x.kind === "r" ? "Reserve" : x.pct == null ? "New" : x.pct + "% · Rank #" + x.rank) + '</div></div><div class="pr">' + M(x.start) + "</div></div>"; }).join("") : '<p class="k" style="margin-top:20px">No more players in the queue</p>') +
+  return '<div class="next p3"><h4>STILL IN THE DRAW</h4>' + (q.length ? q.map(function (x) { var u = cut(x.id) || photo(x.id); return '<div class="nx">' + (u ? '<img class="nph" src="' + u + '" alt="">' : '<span class="nph">' + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + (x.tier && x.kind !== "w" ? '<img class="tsm" src="' + tierImg(x.tier) + '" alt="">' : "") + '<div><div class="nn">' + esc(x.name) + '</div><div class="tt">' + (x.kind === "w" ? "Women" : x.kind === "r" ? "Reserve" : x.pct == null ? "New" : x.pct + "% · Rank #" + x.rank) + '</div></div><div class="pr">' + M(x.start) + "</div></div>"; }).join("") : '<p class="k" style="margin-top:20px">No more players in the queue</p>') +
     '<div class="prog"><div class="pl"><span>AUCTION PROGRESS</span><b>' + sold + " <small>of " + tot + " sold</small></b></div><div class=\"pb\"><i style=\"width:" + (tot ? sold / tot * 100 : 0) + '%"></i></div></div></div>';
 }
 function teamsHTML(s) {
