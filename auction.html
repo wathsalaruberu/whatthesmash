@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#06060C">
 <link rel="icon" href="icon-192.png">
 <script src="auction-art.js"></script>
+<script src="auction-photos.js"></script>
 <style>
 :root{--bg:#06060C;--sf:#16162A;--ed:#2A2A48;--sub:#A9A9C8;--dim:#6C6C8C;--pink:#FF174F;--vio:#C02CFF;--lime:#B6F23A;--gold:#F4C542;--cyan:#22D3EE;--red:#FF2A2A;--g:linear-gradient(100deg,#FF174F,#C02CFF)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -564,14 +565,34 @@ select[data-cap]{height:40px;border-radius:10px;background:#0b0a18;color:#fff;bo
 .sr .mv button{height:17px;border-radius:5px;background:#24233f;font-size:10px;line-height:1}
 .sr small{grid-column:2/-1;font-size:11px;color:var(--sub);margin-top:-4px}
 .kind{grid-column:2/-1;display:flex;gap:4px}
-.kind button{flex:1;height:28px;border-radius:8px;background:#16162A;border:1px solid var(--ed);font-size:11px;font-weight:800;color:var(--sub)}
-.kind .ph2{flex:1.3;height:28px;border-radius:8px;background:#24233f;border:1px solid #ffffff30;font-size:11px;font-weight:800;color:var(--cyan)}
+.kind button{flex:1;height:28px;border-radius:8px;background:#16162A;border:1px solid var(--ed);font-size:11px;font-weight:800;color:var(--sub);white-space:nowrap;padding:0 3px;min-width:0;overflow:hidden;letter-spacing:-.02em;font-size:10.5px}
+.kind .ph2{flex:.9;height:28px;border-radius:8px;background:#24233f;border:1px solid #ffffff30;font-size:11px;font-weight:800;color:var(--cyan)}
 .sr.out{opacity:.5}
 .sr.nq{background:rgba(255,23,79,.08);border-radius:10px}
 .kind button.on{background:var(--g);color:#fff;border-color:transparent}
 .trialbar{position:sticky;top:0;z-index:60;text-align:center;font-size:12px;font-weight:900;letter-spacing:.12em;background:#F4C542;color:#06060C;padding:6px 10px}
 .trialtag{position:fixed;left:12px;top:12px;z-index:300;font-size:13px;font-weight:900;letter-spacing:.2em;background:#F4C542;color:#06060C;padding:5px 12px;border-radius:99px}
 .test{position:fixed;bottom:0;left:0;right:0;z-index:70;text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;background:#B6F23A;color:#06060C;padding:3px}
+
+/* full uncropped player photos (2:3) */
+.lotb .pport{position:absolute;right:12px;top:12px;height:126px;width:84px;object-fit:contain;border-radius:12px;box-shadow:0 0 0 2px var(--gold),0 8px 16px #0008}
+.tl .tc.pc{width:167px;height:250px;margin:0 auto;background:#0b0820;align-items:stretch}
+.pool .tl .tc.pc{width:200px;height:300px}
+.tl .tc.pc img{width:100%;height:100%;max-width:none;object-fit:contain;object-position:center}
+.hero .pwrap{position:absolute;left:0;right:0;top:0;bottom:92px;border-radius:28px;overflow:hidden;z-index:1;background:#0b0820;box-shadow:0 0 0 3px rgba(244,197,66,.55)}
+.hero.full .pwrap{bottom:0}
+.hero .pbg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(26px) brightness(.75)}
+.hero .pfig{position:absolute;top:0;bottom:0;left:50%;height:100%;width:auto;aspect-ratio:2/3;object-fit:contain;transform:translateX(-50%);box-shadow:0 0 40px #000a}
+.hero .pwrap:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 68%,rgba(6,6,12,.8) 96%)}
+.tin.meet .tfc img.pp{width:300px;height:450px;object-fit:contain;object-position:center;background:#0b0820}
+.tin .tfc img.pp{width:100px;height:150px;object-fit:contain;background:#0b0820}
+.nums .n img.pp{width:200px;height:300px;object-fit:contain;border-radius:18px;box-shadow:0 0 0 3px var(--t)}
+.nx .nph.pp{width:46px;height:69px;object-fit:contain;border-radius:10px}
+.next .nx{padding:10px 0}
+.sold .cutw img.pp{height:540px;width:360px;max-width:none;object-fit:contain;bottom:0;filter:none;-webkit-mask-image:none;border-radius:28px;box-shadow:0 0 0 5px var(--t),0 30px 60px #000c}
+.uns .card.pc{width:400px}
+.uns .card.pc img{left:0;bottom:0;width:100%;height:100%;max-width:none;object-fit:contain;transform:none}
+.uns .card.pc:after{background:linear-gradient(180deg,transparent 72%,#0c0b18aa 100%)}
 </style>
 </head>
 <body>
@@ -618,12 +639,14 @@ function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toS
 function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("on"); }, 3200); }
 function crest(t) { return (window.ART && ART["t_" + t]) || ""; }
 function tierImg(t) { return (window.ART && ART["tier" + t]) || ""; }
+function nameOf(pid) { var n = ""; if (L && L.lots) L.lots.forEach(function (x) { if (x.id === pid) n = x.name; }); if (!n && UI.setup && UI.setup.rows) UI.setup.rows.forEach(function (x) { if (x.id === pid) n = x.name; }); if (!n && P[pid]) n = NICK[pid] || P[pid].display || P[pid].first || ""; return n; }
+function port(pid) { var n = nameOf(pid); return n && window.PORT ? PORT["n:" + n.trim().toLowerCase()] || "" : ""; }
 function cutByName(pid) { var n = ""; if (L && L.lots) L.lots.forEach(function (x) { if (x.id === pid) n = x.name; }); if (!n && UI.setup && UI.setup.rows) UI.setup.rows.forEach(function (x) { if (x.id === pid) n = x.name; }); if (!n && P[pid]) n = NICK[pid] || P[pid].display || P[pid].first || ""; return n && window.CUT ? CUT["n:" + n.trim().toLowerCase()] || "" : ""; }
 function cut(pid) { var x = PICS[pid]; if (x) return x.cut ? x.img : ""; return (window.CUT && CUT[pid]) || cutByName(pid); }
 function photo(pid) { var x = PICS[pid]; if (x) return x.img; var p = P[pid]; return (p && p.photo) || ""; }
 function nm(pid) { var l = L && L.lots ? L.lots.filter(function (x) { return x.id === pid; })[0] : null; if (l && l.name) return l.name; if (L && L.names && L.names[pid]) return L.names[pid]; if (NICK[pid]) return NICK[pid]; var p = P[pid]; return p ? p.display || p.first || "Player" : "Player"; }
 function ini(pid) { return esc(nm(pid).slice(0, 2).toUpperCase()); }
-function av(pid, cls) { var c = cut(pid), u = c || photo(pid); if (c) return '<span class="' + cls + '" style="background:#2a1640 url(' + c + ') 50% 4%/185% no-repeat;font-size:0">' + ini(pid) + "</span>"; return u ? '<img class="' + cls + '" src="' + u + '" alt="">' : '<span class="' + cls + '">' + ini(pid) + "</span>"; }
+function av(pid, cls) { var c = cut(pid), u = c || photo(pid); if (c) return '<span class="' + cls + '" style="background:#2a1640 url(' + c + ') 50% 12%/125% no-repeat;font-size:0">' + ini(pid) + "</span>"; return u ? '<img class="' + cls + '" src="' + u + '" alt="">' : '<span class="' + cls + '">' + ini(pid) + "</span>"; }
 var CAPFIX = { spartans: "7yh8xz9n" };
 function capOf(t) { if (L && L.caps && L.status !== "setup") return L.caps[t] || ""; if (UI.setup && UI.setup.caps) return UI.setup.caps[t] || ""; return (T[t] && T[t].captain) || ""; }
 function defaultCaps() { var o = {}; TEAMS.forEach(function (t) { var f = CAPFIX[t]; o[t] = f && P[f] && !P[f].removed ? f : (T[t] && T[t].captain) || ""; }); return o; }
@@ -746,8 +769,10 @@ function engProcess() {
 function closeLot(s) {
   var lot = lotOf(s, s.cur); if (!lot) return s;
   lot.nb = s.nb || 0; if (s.lead) { lot.st = "sold"; lot.team = s.lead; lot.price = s.price; lot.at = now(); s.status = "sold"; s.sale = { id: lot.id, team: s.lead, price: s.price, at: now() }; }
-  else { lot.st = "unsold"; s.status = "unsold"; s.sale = { id: lot.id, team: "", price: 0, at: now() }; }
-  var nq = queue(s)[0]; if (nq && grpOf(nq) !== grpOf(lot)) s.gIntro = { g: grpOf(nq), at: now() + 9000 };
+  else { lot.st = "unsold"; s.status = "unsold"; s.sale = { id: lot.id, team: "", price: 0, at: now(), was: lot.start, second: !!lot.back }; }
+  var nq = queue(s)[0];
+  if (!nq) { var ret = s.lots.filter(function (x) { return x.st === "unsold" && !x.back; }); ret.forEach(function (x) { x.st = "queue"; x.back = true; x.start = Math.max(1, Math.round(x.start * 0.9)); x.at = 0; s.lots.splice(s.lots.indexOf(x), 1); s.lots.push(x); }); nq = queue(s)[0]; }
+  if (nq && grpOf(nq) !== grpOf(lot)) s.gIntro = { g: grpOf(nq), at: now() + 9000 };
   return s;
 }
 function engTick() {
@@ -813,7 +838,7 @@ function undoBid() {
 function undoSale() {
   return act(function (s) {
     var last = soldList(s)[0], un = (s.lots || []).filter(function (x) { return x.st === "unsold"; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); })[0];
-    var x = s.sale && s.sale.id ? lotOf(s, s.sale.id) : last; if (!x || (x.st !== "sold" && x.st !== "unsold")) x = last || un; if (!x) return false;
+    var x = s.sale && s.sale.id ? lotOf(s, s.sale.id) : last; if (x && x.st === "queue") return false; if (!x || (x.st !== "sold" && x.st !== "unsold")) x = last || un; if (!x) return false;
     x.st = "queue"; x.team = ""; x.price = 0; x.at = 0;
     var i = s.lots.indexOf(x); s.lots.splice(i, 1); s.lots.splice(0, 0, x);
     if (s.status === "sold" || s.status === "unsold") s.status = "between"; s.cur = ""; s.sale = null; return true;
@@ -988,7 +1013,7 @@ function header(img, a, b, chip) { return '<div class="hd2"><img src="' + img + 
 function statusChip() { if (!L) return '<span class="chip">Not started</span>'; if (L.standby) return '<span class="chip">⚠ Standby</span>'; if (L.status === "show") return '<span class="chip lv">● LOT ' + lotNo(L, L.cur) + "</span>"; if (L.status === "live") return '<span class="chip lv">● LOT ' + lotNo(L, L.cur) + "</span>"; if (L.status === "paused") return '<span class="chip">⏸ Paused</span>'; if (L.status === "done") return '<span class="chip">Finished</span>'; return '<span class="chip">' + soldList(L).length + " of " + L.lots.length + " sold</span>"; }
 function lotBox(withCtl) {
   var s = L, lot = curLot(s); if (!lot) return "";
-  var u = cut(lot.id), img = u ? '<img class="cut" src="' + u + '" alt="">' : photo(lot.id) ? '<img class="cutc" src="' + photo(lot.id) + '" alt="">' : "";
+  var pp = port(lot.id), u = cut(lot.id), img = pp ? '<img class="pport" src="' + pp + '" alt="">' : u ? '<img class="cut" src="' + u + '" alt="">' : photo(lot.id) ? '<img class="cutc" src="' + photo(lot.id) + '" alt="">' : "";
   var tag = lot.kind === "w" ? "WOMEN" : lot.kind === "r" ? "RESERVE" + (lot.tier ? " · TIER " + lot.tier : "") : "TIER " + lot.tier;
   var lead = s.lead ? '<span class="vk" style="' + tv(s.lead) + '"><img src="' + crest(s.lead) + '" alt=""><span>' + TM[s.lead].n.toUpperCase() + "</span></span>" : '<span class="k">' + (s.status === "live" || s.status === "paused" ? "Opening price" : "") + "</span>";
   var hl = heat(s), cols = ["#22D3EE", "#4FD6B8", "#8EE07A", "#B6F23A", "#E3E83A", "#FFD23A", "#FFB02E", "#FF8A2A", "#FF5A2A", "#FF2A2A", "#FF1A3A", "#FF003A"], lit = [0, 3, 7, 11][hl];
@@ -997,11 +1022,11 @@ function lotBox(withCtl) {
     '<div class="hb"><b class="gt" id="pPrice">' + M(s.price) + "</b>" + lead + '</div><div class="mini-heat">' + segs + '</div><span class="tw" id="pState">…</span></div>';
 }
 function squadBox(t, s) {
-  var c = capOf(t), b = bought(s, t), h = '<div class="box p3" style="' + tv(t) + '"><div class="top2"><span class="k">My squad · ' + (1 + Math.min(MEN, cnt(s, t).m) + Math.min(WOMEN, cnt(s, t).w)) + ' of 5' + (extraOpen(s, t) ? "" : " + 1") + '</span><span class="k" style="color:var(--t)">' + (empty(s, t) ? empty(s, t) + " to fill" : extraOpen(s, t) ? "Done · 6th optional" : "Full") + "</span></div>";
+  var c = capOf(t), b = bought(s, t), h = '<div class="box p3" style="' + tv(t) + '"><div class="top2"><span class="k">My squad · ' + (1 + Math.min(MEN, cnt(s, t).m) + Math.min(WOMEN, cnt(s, t).w)) + ' of 5' + (extraOpen(s, t) ? "" : " + 1") + '</span><span class="k" style="color:var(--t)">' + (empty(s, t) ? empty(s, t) + " to fill" : extraOpen(s, t) ? "Done · 4th man optional" : "Full") + "</span></div>";
   if (c) h += '<div class="pr2">' + av(c, "a") + "<span>" + esc(nm(c)) + "<em>Captain</em></span><b>—</b></div>";
   b.forEach(function (x) { h += '<div class="pr2">' + av(x.id, "a") + "<span>" + esc(x.name) + (x.kind === "r" ? "<em>Reserve</em>" : x.kind === "w" ? "" : x.tier ? '<em style="color:' + TIERCOL[x.tier] + '">' + x.tier + "</em>" : "") + "</span><b>" + M(x.price) + "</b></div>"; });
   var e = empty(s, t); for (var i = 0; i < e; i++) h += '<div class="pr2 em"><i></i><span>Empty spot</span></div>';
-  if (extraOpen(s, t)) h += '<div class="pr2 em"><i></i><span>Optional 6th spot · an extra man or a reserve</span></div>';
+  if (extraOpen(s, t)) h += '<div class="pr2 em"><i></i><span>Optional spot · a 4th man</span></div>';
   return h + "</div>";
 }
 function capView() {
@@ -1096,7 +1121,7 @@ function leadView() {
   h += '<div class="box p3"><span class="k">Wallets</span><div class="mini4">' + TEAMS.map(function (t) { return '<div style="' + tv(t) + '"><img src="' + crest(t) + '" alt=""><b style="color:var(--t)">' + M(wallet(s, t)) + "</b><small>" + (5 - empty(s, t)) + "/5" + (extraUsed(cnt(s, t)) ? " +1" : "") + "</small></div>"; }).join("") + "</div></div>";
   var q = queue(s);
   h += '<div class="ctl"><button class="cb wide" data-act="addPlayer">＋ Add a new player to the queue</button></div>';
-  h += '<div class="box p3"><div class="top2"><span class="k">Up next · ' + q.length + ' left</span><span class="k">Tap ↑ to bring one up now (skips the draw)</span></div>' + q.slice(0, 30).map(function (x, i) { return '<div class="row">' + av(x.id, "a") + "<span>" + tierTag(x) + esc(x.name) + (photo(x.id) ? "" : ' <button class="lnk" data-act="pic" data-v="' + x.id + '">＋ photo</button>') + '<br><span class="sm">' + roundName(x) + "</span></span><span class=\"pr\">" + M(x.start) + "</span>" + '<button class="lnk" data-act="pick" data-v="' + x.id + '">↑</button>' + "</div>"; }).join("") + "</div>";
+  h += '<div class="box p3"><div class="top2"><span class="k">Up next · ' + q.length + ' left</span><span class="k">Tap ↑ to bring one up now (skips the draw)</span></div>' + q.slice(0, 30).map(function (x, i) { return '<div class="row">' + av(x.id, "a") + "<span>" + tierTag(x) + esc(x.name) + (port(x.id) || photo(x.id) ? "" : ' <button class="lnk" data-act="pic" data-v="' + x.id + '">＋ photo</button>') + '<br><span class="sm">' + roundName(x) + "</span></span><span class=\"pr\">" + M(x.start) + "</span>" + '<button class="lnk" data-act="pick" data-v="' + x.id + '">↑</button>' + "</div>"; }).join("") + "</div>";
   var sold = soldList(s);
   if (sold.length) h += '<div class="box p3"><span class="k">Sold · ' + sold.length + "</span>" + sold.map(function (x) { return '<div class="row" style="' + tv(x.team) + '">' + av(x.id, "a") + "<span>" + esc(x.name) + '<br><span class="sm" style="color:var(--t)">' + TM[x.team].n + '</span></span><span class="pr">' + M(x.price) + "</span></div>"; }).join("") + "</div>";
   h += capLinksBox(false);
@@ -1306,7 +1331,7 @@ function statHTML(lot) {
 }
 
 /* ---------- the draw (who's next, picked at random within the tier) ---------- */
-function tileHTML(id) { var x = lotOf(L, id) || { name: nm(id) }, u = cut(id) || photo(id); return '<div class="tl" data-id="' + esc(id) + '"><div class="tc">' + (u ? '<img src="' + u + '" alt="">' : '<span>' + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + "</div><b>" + esc(x.name.toUpperCase()) + "</b></div>"; }
+function tileHTML(id) { var x = lotOf(L, id) || { name: nm(id) }, pp = port(id), u = pp || cut(id) || photo(id); return '<div class="tl" data-id="' + esc(id) + '"><div class="tc' + (pp ? " pc" : "") + '">' + (u ? '<img src="' + u + '" alt="">' : '<span>' + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + "</div><b>" + esc(x.name.toUpperCase()) + "</b></div>"; }
 function drawHTML(s) {
   var pool = s.draw.slice(), seq = [];
   if (SCR.drawSeqFor === s.lk) seq = SCR.drawSeq;
@@ -1335,7 +1360,7 @@ function landDraw(s, loud) {
   if (loud) { S.boom(); S.chime(.1); S.whoosh(0, .6); sparks && $("shc") && sparks(960, 560); }
 }
 function upNowHTML(s) {
-  var lot = curLot(s), u = cut(lot.id), fig = u ? '<img class="fig" src="' + u + '" alt="">' : photo(lot.id) ? '<img class="figc" src="' + photo(lot.id) + '" alt="">' : '<div class="ini">' + esc(lot.name.slice(0, 2).toUpperCase()) + "</div>";
+  var lot = curLot(s), pp = port(lot.id), u = cut(lot.id), fig = pp ? '<div class="pwrap"><div class="pbg" style="background-image:url(' + pp + ')"></div><img class="pfig" src="' + pp + '" alt=""></div>' : u ? '<img class="fig" src="' + u + '" alt="">' : photo(lot.id) ? '<img class="figc" src="' + photo(lot.id) + '" alt="">' : '<div class="ini">' + esc(lot.name.slice(0, 2).toUpperCase()) + "</div>";
   var hero = '<div class="hero full' + (SCR.nextShown !== lot.id ? " in" : "") + '">' + heroCard() + fig + '<div class="lotno">UP NOW</div><div class="nm"><div class="nmr">' + badge(lot, "embi") + '<div class="f w3" style="font-size:' + nfs(lot.name) + 'px">' + esc(lot.name.toUpperCase()) + '</div></div><div class="from">' + roundName(lot) + "</div></div></div>";
   SCR.nextShown = lot.id;
   return hero + statHTML(lot).replace("NEXT UP · ", "UP NOW · ").replace('</span></div>', '</span><span class="soon2">BIDDING OPENS SOON</span></div>');
@@ -1359,7 +1384,7 @@ function tierHTML(s, mn) {
   var badge2 = /^[ABCD]$/.test(g) ? '<img class="tb" src="' + tierImg(g) + '" alt="">' : '<div class="tw2">' + (g === "W" ? "W" : g === "R" ? "R" : "2nd") + "</div>";
   var sub = { A: "THE STARS · FINALE", B: "THE CONTENDERS", C: "THE CHALLENGERS", D: "THE OPENERS", W: "THE WOMEN'S ROUND", R: "THE RESERVES", U: "SECOND CHANCE · 10% OFF" }[g] || "";
   return '<div class="tin' + (mn ? " meet" : "") + '" id="tin"><canvas id="shc" width="1920" height="1080"></canvas><div class="tbw">' + badge2 + '</div><div class="ttx"><span class="k">' + sub + "</span><h1>" + grpName(g) + "</h1><p>" + pool.length + " player" + (pool.length === 1 ? "" : "s") + " · opening at " + M(st) + "</p></div>" +
-    '<div class="tfc">' + pool.slice(0, 8).map(function (x, i) { var u = cut(x.id) || photo(x.id); return '<div class="f" style="animation-delay:' + (mn ? MEET_HEAD / 1000 + i * MEET_PER / 1000 : 1.4 + i * .12) + 's">' + (u ? '<img src="' + u + '" alt="">' : "<span>" + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + "<b>" + esc(x.name) + "</b></div>"; }).join("") + "</div></div>";
+    '<div class="tfc">' + pool.slice(0, 8).map(function (x, i) { var pp = port(x.id), u = pp || cut(x.id) || photo(x.id); return '<div class="f" style="animation-delay:' + (mn ? MEET_HEAD / 1000 + i * MEET_PER / 1000 : 1.4 + i * .12) + 's">' + (u ? '<img' + (pp ? ' class="pp"' : "") + ' src="' + u + '" alt="">' : "<span>" + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + "<b>" + esc(x.name) + "</b></div>"; }).join("") + "</div></div>";
 }
 function tierRun() { SHOW.on = true; showStreaks(); SHOW.speed = 4; setTimeout(function () { SHOW.speed = 1; }, 700); S.whoosh(0, .8); S.braam(.15); S.boom(.2); setTimeout(function () { if ($("tin")) sparks(560, 500); }, 250); S.chime(1.2); }
 /* ---------- full opening (Club Lead plays it once) ---------- */
@@ -1403,7 +1428,7 @@ function endHTML(s) {
   var top = sold.slice().sort(function (a, b) { return b.price - a.price; })[0], war = sold.slice().sort(function (a, b) { return (b.nb || 0) - (a.nb || 0); })[0];
   var cand = sold.filter(function (x) { return x.kind === "m" && /[ABC]/.test(x.tier || ""); }); if (!cand.length) cand = sold;
   var bar = cand.slice().sort(function (a, b) { return a.price / a.start - b.price / b.start; })[0];
-  function card(lbl, x, line) { if (!x) return '<div class="n p3"><span class="k">' + lbl + "</span><b>—</b></div>"; var u = cut(x.id) || photo(x.id); return '<div class="n p3" style="' + tv(x.team) + '"><span class="k">' + lbl + "</span>" + (u ? '<img src="' + u + '" alt="">' : '<div class="ini">' + esc(x.name.slice(0, 2).toUpperCase()) + "</div>") + "<p>" + esc(x.name.toUpperCase()) + '</p><p style="color:var(--t)">' + line + "</p></div>"; }
+  function card(lbl, x, line) { if (!x) return '<div class="n p3"><span class="k">' + lbl + "</span><b>—</b></div>"; var pp = port(x.id), u = pp || cut(x.id) || photo(x.id); return '<div class="n p3" style="' + tv(x.team) + '"><span class="k">' + lbl + "</span>" + (u ? '<img' + (pp ? ' class="pp"' : "") + ' src="' + u + '" alt="">' : '<div class="ini">' + esc(x.name.slice(0, 2).toUpperCase()) + "</div>") + "<p>" + esc(x.name.toUpperCase()) + '</p><p style="color:var(--t)">' + line + "</p></div>"; }
   var un = (s.lots || []).filter(function (x) { return x.st === "unsold"; }).length;
   var d1 = '<div class="sc d1"><h2>THE NIGHT IN NUMBERS</h2><div class="nums"><div class="n p3"><span class="k">TOTAL SPENT</span><b class="gt">' + M(tot) + "</b><p>" + sold.length + ' players sold</p><p style="color:var(--sub)">' + un + " unsold</p></div>" +
     card("MOST EXPENSIVE", top, top ? "S$" + top.price + "M · " + TM[top.team].n : "") + card("BIGGEST BIDDING WAR", war, war ? (war.nb || 0) + ((war.nb || 0) === 1 ? " bid · " : " bids · ") + TM[war.team].n : "") + card("BARGAIN OF THE NIGHT", bar, bar ? "S$" + bar.price + "M · " + TM[bar.team].n : "") + "</div>" +
@@ -1482,7 +1507,7 @@ function topBar(s) {
 function badge(lot, cls) { if (lot.kind === "w") return '<div class="ribbon">WOMEN</div>'; if (lot.tier) return '<img class="' + cls + '" src="' + tierImg(lot.tier) + '" alt="">'; return '<div class="ribbon">RESERVE</div>'; }
 function nfs(n) { return Math.min(72, Math.floor(330 / (Math.max(1, n.length) * 0.74))); }
 function heroHTML(s) {
-  var lot = curLot(s), u = cut(lot.id), fig = u ? '<img class="fig" src="' + u + '" alt="">' : photo(lot.id) ? '<img class="figc" src="' + photo(lot.id) + '" alt="">' : '<div class="ini">' + esc(lot.name.slice(0, 2).toUpperCase()) + "</div>";
+  var lot = curLot(s), pp = port(lot.id), u = cut(lot.id), fig = pp ? '<div class="pwrap"><div class="pbg" style="background-image:url(' + pp + ')"></div><img class="pfig" src="' + pp + '" alt=""></div>' : u ? '<img class="fig" src="' + u + '" alt="">' : photo(lot.id) ? '<img class="figc" src="' + photo(lot.id) + '" alt="">' : '<div class="ini">' + esc(lot.name.slice(0, 2).toUpperCase()) + "</div>";
   var from = lot.nov && T[lot.nov] ? "November · " + T[lot.nov].name : lot.kind === "r" ? "Reserve" : "New player";
   return '<div class="hero">' + heroCard() + fig +
     '<div class="lotno">LOT ' + lotNo(s, lot.id) + " / " + s.lots.length + '</div><div class="nm"><div class="nmr">' + badge(lot, "embi") + '<div class="f w3" style="font-size:' + nfs(lot.name) + 'px">' + esc(lot.name.toUpperCase()) + '</div></div><div class="from">' + esc(from) + "</div></div>" +
@@ -1530,8 +1555,8 @@ function tickScreen() {
   }
 }
 function nextHTML(s) {
-  var q = queue(s).slice(0, 5), sold = soldList(s).length, tot = s.lots.length;
-  return '<div class="next p3"><h4>STILL IN THE DRAW</h4>' + (q.length ? q.map(function (x) { var u = cut(x.id) || photo(x.id); return '<div class="nx">' + (u ? '<img class="nph" src="' + u + '" alt="">' : '<span class="nph">' + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + (x.tier && x.kind !== "w" ? '<img class="tsm" src="' + tierImg(x.tier) + '" alt="">' : "") + '<div><div class="nn">' + esc(x.name) + '</div><div class="tt">' + (x.kind === "w" ? "Women" : x.kind === "r" ? "Reserve" : x.pct == null ? "New" : x.pct + "% · Rank #" + x.rank) + '</div></div><div class="pr">' + M(x.start) + "</div></div>"; }).join("") : '<p class="k" style="margin-top:20px">No more players in the queue</p>') +
+  var q = queue(s).slice(0, 4), sold = soldList(s).length, tot = s.lots.length;
+  return '<div class="next p3"><h4>STILL IN THE DRAW</h4>' + (q.length ? q.map(function (x) { var pp = port(x.id), u = pp || cut(x.id) || photo(x.id); return '<div class="nx">' + (u ? '<img class="nph' + (pp ? " pp" : "") + '" src="' + u + '" alt="">' : '<span class="nph">' + esc(x.name.slice(0, 2).toUpperCase()) + "</span>") + (x.tier && x.kind !== "w" ? '<img class="tsm" src="' + tierImg(x.tier) + '" alt="">' : "") + '<div><div class="nn">' + esc(x.name) + '</div><div class="tt">' + (x.kind === "w" ? "Women" : x.kind === "r" ? "Reserve" : x.pct == null ? "New" : x.pct + "% · Rank #" + x.rank) + '</div></div><div class="pr">' + M(x.start) + "</div></div>"; }).join("") : '<p class="k" style="margin-top:20px">No more players in the queue</p>') +
     '<div class="prog"><div class="pl"><span>AUCTION PROGRESS</span><b>' + sold + " <small>of " + tot + " sold</small></b></div><div class=\"pb\"><i style=\"width:" + (tot ? sold / tot * 100 : 0) + '%"></i></div></div></div>';
 }
 function teamsHTML(s) {
@@ -1563,9 +1588,9 @@ function finalHTML(s) {
   }).join("") + "</div>";
 }
 function soldHTML(s, v) {
-  var lot = lotOf(s, s.sale.id), t = s.sale.team, u = cut(lot.id), img = u ? '<img src="' + u + '" alt="">' : photo(lot.id) ? '<img class="c" src="' + photo(lot.id) + '" alt="">' : "";
+  var lot = lotOf(s, s.sale.id), t = s.sale.team, pp = port(lot.id), u = cut(lot.id), img = pp ? '<img class="pp" src="' + pp + '" alt="">' : u ? '<img src="' + u + '" alt="">' : photo(lot.id) ? '<img class="c" src="' + photo(lot.id) + '" alt="">' : "";
   var tb = lot.kind === "w" ? '<span class="ribbon" style="position:static;transform:none">W</span>' : lot.tier ? '<img class="tb3" src="' + tierImg(lot.tier) + '" alt="">' : "";
-  if (v === "unsold") { var back = Math.max(1, Math.round(lot.start * 0.9)); return '<div class="uns"><img class="wm2" src="' + ((window.ART && ART.word) || "") + '" alt=""><div class="card">' + (u ? '<img src="' + u + '" alt="">' : photo(lot.id) ? '<img class="c" src="' + photo(lot.id) + '" alt="">' : "") + '</div><div class="stamp">UNSOLD</div><div class="nm3">' + esc(lot.name.toUpperCase()) + '</div><div class="info"><span class="k">NO BIDS · BACK AT THE END AT 10% OFF</span><s>S$' + lot.start + "M</s><b>" + M(back) + "</b></div></div>"; }
+  if (v === "unsold") { var st0 = s.sale.was || lot.start, back = Math.max(1, Math.round(st0 * 0.9)), sec = s.sale.was ? s.sale.second : lot.back; return '<div class="uns"><img class="wm2" src="' + ((window.ART && ART.word) || "") + '" alt=""><div class="card' + (pp ? " pc" : "") + '">' + (pp ? '<img src="' + pp + '" alt="">' : u ? '<img src="' + u + '" alt="">' : photo(lot.id) ? '<img class="c" src="' + photo(lot.id) + '" alt="">' : "") + '</div><div class="stamp">UNSOLD</div><div class="nm3">' + esc(lot.name.toUpperCase()) + '</div><div class="info">' + (sec ? '<span class="k">NO BIDS AGAIN · GOES TO THE FINAL ALLOCATION</span>' : '<span class="k">NO BIDS · BACK AT THE END AT 10% OFF</span><s>S$' + st0 + "M</s><b>" + M(back) + "</b>") + "</div></div>"; }
   if (false) return '<div class="sold unsold" style="--t:#6C6C8C;--t2:#3a3a55;--td:#0c0b18"><div class="big">UNSOLD</div><div class="floor"></div><div class="cutw" style="left:710px">' + '<div class="cg"></div>' + img + '</div><div class="plate" style="grid-template-columns:1fr"><div class="col" style="justify-content:center;flex-direction:column"><b>' + esc(lot.name.toUpperCase()) + '</b><span class="k" style="margin-top:8px">NO BIDS · RETURNS AT THE END AT 10% OFF</span></div></div></div>';
   var rays = ""; for (var a = 0; a < 360; a += 15) rays += '<b style="transform:rotate(' + a + 'deg)"></b>';
   return '<div class="sold" style="' + tv(t) + '"><div class="rays">' + rays + '</div><canvas id="fw" width="1920" height="1080"></canvas><div class="big">' + (s.sale && s.sale.alloc ? "ALLOCATED" : "SOLD!") + '</div><div class="floor"></div><div class="cutw"><div class="cg"></div>' + img + "</div>" +
