@@ -595,8 +595,8 @@ var TM = {
   gladiators: { n: "Gladiators", c: "#8424C2", c2: "#4A0F70", d: "#15041f", fw: ["#A63BE8", "#FFFFFF", "#D9A6FF", "#F4C542"] },
   spartans: { n: "Spartans", c: "#FF7A1A", c2: "#A9420A", d: "#2a1103", fw: ["#FF7A1A", "#FFFFFF", "#FFC08A", "#F4C542"] }
 };
-var WALLET = 200, KEEP = 6, MEN = 3, WOMEN = 1, EXTRA = 1, FIRST = 20000, AFTER = 10000, INTRO = 3500, CLOSE_GRACE = 900;
-var START = { A: 24, B: 16, C: 10, D: 6, W: 16, R: 6 };
+var WALLET = 250, KEEP = 6, MEN = 3, WOMEN = 1, EXTRA = 1, FIRST = 20000, AFTER = 10000, INTRO = 3500, CLOSE_GRACE = 900;
+var START = { A: 24, B: 16, C: 10, D: 6, W: 12, R: 6 };
 var INCS = [1, 2, 5, 10, 20];
 var NICK = { "7yh8xz9n": "Thilina", djtj89a3: "Sagara", j5kioj5s: "Hasanga", "62ryzn4f": "Upeka" };
 var TIERCOL = { A: "#F4C542", B: "#D9DCE8", C: "#E0915A", D: "#D65CF0" };
@@ -618,7 +618,8 @@ function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toS
 function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove("on"); }, 3200); }
 function crest(t) { return (window.ART && ART["t_" + t]) || ""; }
 function tierImg(t) { return (window.ART && ART["tier" + t]) || ""; }
-function cut(pid) { var x = PICS[pid]; if (x) return x.cut ? x.img : ""; return (window.CUT && CUT[pid]) || ""; }
+function cutByName(pid) { var n = ""; if (L && L.lots) L.lots.forEach(function (x) { if (x.id === pid) n = x.name; }); if (!n && UI.setup && UI.setup.rows) UI.setup.rows.forEach(function (x) { if (x.id === pid) n = x.name; }); if (!n && P[pid]) n = NICK[pid] || P[pid].display || P[pid].first || ""; return n && window.CUT ? CUT["n:" + n.trim().toLowerCase()] || "" : ""; }
+function cut(pid) { var x = PICS[pid]; if (x) return x.cut ? x.img : ""; return (window.CUT && CUT[pid]) || cutByName(pid); }
 function photo(pid) { var x = PICS[pid]; if (x) return x.img; var p = P[pid]; return (p && p.photo) || ""; }
 function nm(pid) { var l = L && L.lots ? L.lots.filter(function (x) { return x.id === pid; })[0] : null; if (l && l.name) return l.name; if (L && L.names && L.names[pid]) return L.names[pid]; if (NICK[pid]) return NICK[pid]; var p = P[pid]; return p ? p.display || p.first || "Player" : "Player"; }
 function ini(pid) { return esc(nm(pid).slice(0, 2).toUpperCase()); }
@@ -638,7 +639,8 @@ function cnt(s, t) { var b = bought(s, t); return { m: b.filter(function (x) { r
 function empty(s, t) { var c = cnt(s, t); return Math.max(0, MEN - c.m) + Math.max(0, WOMEN - c.w); }
 function extraUsed(c) { return Math.max(0, c.m - MEN) + c.r; }
 function fills(c, lot) { return (lot.kind === "m" && c.m < MEN) || (lot.kind === "w" && c.w < WOMEN); }
-function canTake(s, t, lot) { var c = cnt(s, t); if (!lot) return false; if (fills(c, lot)) return true; if (lot.kind === "w") return false; return extraUsed(c) < EXTRA; }
+function menLeftOK(s, t, lot) { var avail = (s.lots || []).filter(function (x) { return (x.kind === "m" || x.kind === "r") && x.id !== lot.id && (x.st === "queue" || x.st === "unsold"); }).length, need = 0; TEAMS.forEach(function (u) { need += Math.max(0, MEN - cnt(s, u).m); }); return avail >= need; }
+function canTake(s, t, lot) { var c = cnt(s, t); if (!lot) return false; if (fills(c, lot)) return true; if (lot.kind === "w") return false; return extraUsed(c) < EXTRA && menLeftOK(s, t, lot); }
 function extraOpen(s, t) { return extraUsed(cnt(s, t)) < EXTRA; }
 function minStart(s, kind, skip) { var m = 0; ((s && s.lots) || []).forEach(function (x) { if (x.kind !== kind || x.id === skip || (x.st !== "queue" && x.st !== "unsold")) return; var p = x.st === "unsold" ? Math.max(1, Math.round(x.start * 0.9)) : x.start; if (!m || p < m) m = p; }); return m || KEEP; }
 function keepFor(s, t, lot) { var c = cnt(s, t), f = fills(c, lot), nm = Math.max(0, MEN - c.m - (f && lot.kind === "m" ? 1 : 0)), nw = Math.max(0, WOMEN - c.w - (f && lot.kind === "w" ? 1 : 0)); return nm * minStart(s, "m", lot.id) + nw * minStart(s, "w", lot.id); }
@@ -781,6 +783,20 @@ function standbyToggle() {
   });
 }
 function playOpening() { return act(function (s) { s.opening = now(); s.standby = false; return true; }, "Opening is playing on the big screen"); }
+function allocNext() {
+  return act(function (s) {
+    if (s.status === "live" || s.status === "paused" || s.status === "show" || queue(s).length) return false;
+    var left = s.lots.filter(function (x) { return x.st === "unsold"; }); if (!left.length) return false;
+    var order = TEAMS.slice().sort(function (a, b) { return wallet(s, b) - wallet(s, a); }), pick = null, team = "";
+    var any = function (kinds) { var c = left.filter(function (x) { return kinds.indexOf(x.kind) >= 0; }); return c.length ? c[Math.floor(Math.random() * c.length)] : null; };
+    order.some(function (t) { var c = cnt(s, t); if (c.w < WOMEN) { var x = any(["w"]); if (x) { pick = x; team = t; return true; } } if (c.m < MEN) { var y = any(["m"]); if (y) { pick = y; team = t; return true; } } return false; });
+    if (!pick) order.some(function (t) { var c = cnt(s, t); if (c.m >= MEN && extraOpen(s, t)) { var x = any(["m", "r"]); if (x) { pick = x; team = t; return true; } } return false; });
+    if (!pick) return false;
+    var price = Math.max(0, Math.min(pick.kind === "w" ? START.W : START.D, wallet(s, team)));
+    pick.st = "sold"; pick.team = team; pick.price = price; pick.at = now(); pick.alloc = true; pick.nb = 0;
+    s.cur = ""; s.status = "sold"; s.sale = { id: pick.id, team: team, price: price, at: now(), alloc: true }; return true;
+  }, "Allocated").then(function (ok) { if (!ok) toast("Nobody left who can be allocated."); });
+}
 function sellNow() { return act(function (s) { if ((s.status !== "live" && s.status !== "paused") || !s.lead) return false; applyBids(s, ENG.lk === s.lk ? ENG.bids : [], true); closeLot(s); return true; }); }
 function unsoldNow() { return act(function (s) { if (s.status !== "live" && s.status !== "paused") return false; s.lead = ""; closeLot(s); return true; }); }
 function pauseNow() { return act(function (s) { if (s.status !== "live") return false; s.left = Math.max(0, s.endsAt - now()); s.status = "paused"; return true; }); }
@@ -844,7 +860,7 @@ function histStats(ms) {
   Object.keys(H).forEach(function (k) { var h = H[k]; h.days = Object.keys(h.days).sort().map(function (d) { return [d.slice(5), h.days[d][0], h.days[d][1]]; }); });
   return H;
 }
-var OUTDEC = ["dt9kq2cm", "djtk2z2k", "fe2cw2au", "62ryzn4f", "kuoi4r4q", "vae7rdln", "0m79f1i0", "nd55ln0s", "k8dzzu05", "5qmjktsd"];
+var OUTDEC = ["dt9kq2cm", "djtk2z2k", "fe2cw2au", "62ryzn4f", "kuoi4r4q", "0m79f1i0", "nd55ln0s", "k8dzzu05", "5qmjktsd", "dsbmvh8o"];
 function buildDraft(ms) {
   var HS = histStats(ms);
   var st = novStats(ms), caps = TEAMS.map(capOf), act2 = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return !p.removed; });
@@ -853,11 +869,7 @@ function buildDraft(ms) {
   var tier = {}, rank = {}; men.forEach(function (x, i) { tier[x.id] = "ABCD"[Math.min(3, Math.floor(i / 4))]; rank[x.id] = i + 1; });
   var rows = act2.filter(function (p) { return caps.indexOf(p.id) < 0; }).map(function (p) {
     var s = st[p.id] || [0, 0], played = s[0] + s[1], tr = tier[p.id] || (p.gender === "m" ? "D" : ""), kind;
-    if (p.gender === "f") kind = (p.team && !p.reserve) ? "w" : "r";
-    else if (tier[p.id] && !p.reserve) kind = "m";
-    else kind = p.reserve ? "r" : "m";
-    if (p.gender === "f" && !p.team && !p.reserve) kind = "q";
-    if (p.reserve && tier[p.id]) kind = "m";
+    kind = p.gender === "f" ? "w" : "m";
     if (OUTDEC.indexOf(p.id) >= 0) kind = "x";
     return { id: p.id, hist: HS[p.id] || null, arm: p.arm || "", isNew: !tier[p.id], name: NICK[p.id] || p.display || p.first, kind: kind, tier: p.gender === "m" ? tr : "", start: kind === "w" ? START.W : kind === "r" ? START.R : START[tr] || START.D,
       w: s[0], l: s[1], pct: played ? Math.round(s[0] / played * 100) : null, rank: rank[p.id] || 0, nov: p.team || "", g: p.gender };
@@ -1006,7 +1018,7 @@ function capView() {
   h += "</div>" + squadBox(t, s);
   if (live && lot) {
     h += lotBox();
-    var why = s.lead === t ? "You're leading" : !canTake(s, t, lot) ? (lot.kind === "w" ? "You already have your woman player" : "Your squad is full") : amt > mx ? "You can't go higher (max " + "S$" + mx + "M)" : "";
+    var why = s.lead === t ? "You're leading" : !canTake(s, t, lot) ? (lot.kind === "w" ? "You already have your woman player" : extraUsed(cnt(s, t)) >= EXTRA ? "Your squad is full" : "Others still need men first") : amt > mx ? "You can't go higher (max " + "S$" + mx + "M)" : "";
     h += '<div class="btns">' + INCS.map(function (n) { var dis = !s.lead && false; return '<button class="bt' + (UI.inc === n ? " sel" : "") + '" data-act="inc" data-v="' + n + '"' + (s.lead === t || !canTake(s, t, lot) ? " disabled" : "") + ">+" + n + "M</button>"; }).join("") + "</div>";
     h += '<button class="main" id="bidBtn" data-act="bid" data-v="' + amt + '"' + (why ? " disabled" : "") + "><span>" + (why ? esc(why) : (s.lead ? "BID " : "OPEN AT ") + M(amt)) + "</span></button>";
     if (!s.lead && !why) h += '<div class="note">No bids yet. Tap a + button to open higher than the start price.</div>';
@@ -1025,7 +1037,7 @@ function activeShow(s) { var sh = s && s.show; if (!sh) return null; var d = SHO
 function setShow(kind) { return act(function (s) { var t = now(); s.show = kind === "off" ? null : { kind: kind, at: t }; if (kind !== "techbreak") s.standby = false; if (kind === "countdown") { s.started = t; s.meet = { at: t + SHOWLEN.countdown, plan: meetPlan(s) }; } return true; }, kind === "off" ? "Back to the auction screen" : "Playing on the big screen"); }
 /* "Meet the tiers" after the countdown: every group, players appearing one by one */
 var MEET_HEAD = 3000, MEET_PER = 1600, MEET_TAIL = 4500;
-function meetPlan(s) { var gs = [], t = 0; queue(s).forEach(function (x) { var g = grpOf(x); if (gs.indexOf(g) < 0) gs.push(g); }); return gs.map(function (g) { var n = queue(s).filter(function (x) { return grpOf(x) === g; }).length, d = MEET_HEAD + n * MEET_PER + MEET_TAIL, o = { g: g, at: t, d: d }; t += d; return o; }); }
+function meetPlan(s) { var gs = [], t = 0; queue(s).forEach(function (x) { var g = grpOf(x); if (gs.indexOf(g) < 0) gs.push(g); }); if (gs.indexOf("W") >= 0) { gs.splice(gs.indexOf("W"), 1); gs.push("W"); } return gs.map(function (g) { var n = queue(s).filter(function (x) { return grpOf(x) === g; }).length, d = MEET_HEAD + n * MEET_PER + MEET_TAIL, o = { g: g, at: t, d: d }; t += d; return o; }); }
 function meetNow(s) { var m = s && s.meet; if (!m || !m.plan || activeShow(s)) return null; var e = now() - m.at; if (e < 0) return null; for (var i = 0; i < m.plan.length; i++) if (e >= m.plan[i].at && e < m.plan[i].at + m.plan[i].d) return { g: m.plan[i].g, i: i, n: m.plan.length, key: m.at + ":" + i }; return null; }
 function preStart(s) { return !s || s.status === "setup" || (s.status === "between" && !s.started && !s.cur && !(s.lots || []).some(function (x) { return x.st !== "queue"; })); }
 function showsBox(s) {
@@ -1077,6 +1089,7 @@ function leadView() {
     if (s.status === "sold" || s.status === "unsold") { var sl = lotOf(s, s.sale && s.sale.id); h += '<div class="msg p3"><h3>' + (s.status === "sold" ? esc(sl.name) + " → " + TM[s.sale.team].n + " · " + M(s.sale.price) : esc(sl ? sl.name : "") + " · unsold") + "</h3></div>"; }
     h += '<div class="ctl">' + (nx ? '<button class="cb pk wide" data-act="next">🎲 Draw the next player · ' + grpName(grpOf(nx)) + "</button>" : '<button class="cb wide" disabled>No players left in the queue</button>') +
       (un ? '<button class="cb wide" data-act="back">Bring back ' + un + " unsold at 10% off</button>" : "") +
+      (un && !nx ? '<button class="cb pk wide" data-act="alloc">Final allocation · place the next leftover player</button><p class="sm" style="margin:6px 4px 0">Empty required spots first (most money left goes first), then spare men to teams with 3 men. Price: S$' + START.W + 'M woman, S$' + START.D + 'M man, or what\'s left in the wallet.</p>' : "") +
       '<button class="cb" data-act="undosale">↩ Undo last sale</button><button class="cb" data-act="finish">Finish auction</button></div>';
   }
   if (busy) h += showsBox(s);
@@ -1362,7 +1375,7 @@ function opStart(t0) {
   T2(0, function () { opScene(""); S.heart(0); S.heart(.9); S.heart(1.8); });
   T2(2600, function () { opScene(W('<span class="gt">4</span> TEAMS')); SHOW.speed = 3; S.taiko(); S.whoosh(0, .6); });
   T2(3500, function () { opScene(W('<span class="gt">16</span> MEN')); S.taiko(); });
-  T2(4400, function () { opScene(W('<span class="gt">S$800M</span>', "ON THE TABLE")); S.taiko(0, 1.3); S.boom(0, .6); });
+  T2(4400, function () { opScene(W('<span class="gt">S$' + WALLET * TEAMS.length + 'M</span>', "ON THE TABLE")); S.taiko(0, 1.3); S.boom(0, .6); });
   T2(5400, function () { opScene('<div class="show p1" style="background:none"><div class="sc s1" style="display:block">' + showS1().replace(/^<div class="sc s1">/, "") + "</div>"); S.riser(0, 1.2); SHOW.speed = 6; });
   T2(6500, function () { S.braam(); S.boom(); S.whoosh(0, .8); sparks(960, 430); SHOW.speed = 1; drums(6500, 30000, el); });
   T2(7300, function () { S.chime(); });
@@ -1554,9 +1567,9 @@ function soldHTML(s, v) {
   if (v === "unsold") { var back = Math.max(1, Math.round(lot.start * 0.9)); return '<div class="uns"><img class="wm2" src="' + ((window.ART && ART.word) || "") + '" alt=""><div class="card">' + (u ? '<img src="' + u + '" alt="">' : photo(lot.id) ? '<img class="c" src="' + photo(lot.id) + '" alt="">' : "") + '</div><div class="stamp">UNSOLD</div><div class="nm3">' + esc(lot.name.toUpperCase()) + '</div><div class="info"><span class="k">NO BIDS · BACK AT THE END AT 10% OFF</span><s>S$' + lot.start + "M</s><b>" + M(back) + "</b></div></div>"; }
   if (false) return '<div class="sold unsold" style="--t:#6C6C8C;--t2:#3a3a55;--td:#0c0b18"><div class="big">UNSOLD</div><div class="floor"></div><div class="cutw" style="left:710px">' + '<div class="cg"></div>' + img + '</div><div class="plate" style="grid-template-columns:1fr"><div class="col" style="justify-content:center;flex-direction:column"><b>' + esc(lot.name.toUpperCase()) + '</b><span class="k" style="margin-top:8px">NO BIDS · RETURNS AT THE END AT 10% OFF</span></div></div></div>';
   var rays = ""; for (var a = 0; a < 360; a += 15) rays += '<b style="transform:rotate(' + a + 'deg)"></b>';
-  return '<div class="sold" style="' + tv(t) + '"><div class="rays">' + rays + '</div><canvas id="fw" width="1920" height="1080"></canvas><div class="big">SOLD!</div><div class="floor"></div><div class="cutw"><div class="cg"></div>' + img + "</div>" +
+  return '<div class="sold" style="' + tv(t) + '"><div class="rays">' + rays + '</div><canvas id="fw" width="1920" height="1080"></canvas><div class="big">' + (s.sale && s.sale.alloc ? "ALLOCATED" : "SOLD!") + '</div><div class="floor"></div><div class="cutw"><div class="cg"></div>' + img + "</div>" +
     '<svg class="arr" width="300" height="180" viewBox="0 0 300 180"><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="30"><path d="M20 20 L90 90 L20 160" stroke="var(--t)"/><path d="M115 20 L185 90 L115 160" stroke="var(--t)"/><path d="M210 20 L280 90 L210 160" stroke="#fff"/></g></svg>' +
-    '<img class="crest" src="' + crest(t) + '" alt=""><div class="plate"><div class="col">' + tb + '<div style="min-width:0"><span class="k">PLAYER</span><b class="fit">' + esc(lot.name.toUpperCase()) + '</b></div></div><div class="col c2"><span class="k">SOLD FOR</span><div class="p"><span class="cur" style="font-size:.45em">S$</span>' + s.sale.price + 'M</div></div><div class="col c3"><div style="text-align:right"><span class="k">JOINS</span><b class="fit" style="color:var(--t)">' + TM[t].n.toUpperCase() + '</b></div><img class="mc" src="' + crest(t) + '" alt=""></div></div></div>';
+    '<img class="crest" src="' + crest(t) + '" alt=""><div class="plate"><div class="col">' + tb + '<div style="min-width:0"><span class="k">PLAYER</span><b class="fit">' + esc(lot.name.toUpperCase()) + '</b></div></div><div class="col c2"><span class="k">' + (s.sale && s.sale.alloc ? "ALLOCATED FOR" : "SOLD FOR") + '</span><div class="p"><span class="cur" style="font-size:.45em">S$</span>' + s.sale.price + 'M</div></div><div class="col c3"><div style="text-align:right"><span class="k">JOINS</span><b class="fit" style="color:var(--t)">' + TM[t].n.toUpperCase() + '</b></div><img class="mc" src="' + crest(t) + '" alt=""></div></div></div>';
 }
 function stingHTML(waiting) {
   return '<div class="sting"' + (waiting ? ' style="animation:none"' : "") + '><canvas id="stc" width="1920" height="1080"></canvas><div class="rg"></div><img class="lg" src="' + ((window.ART && ART.logo) || "") + '" alt=""><div class="sw"></div><div class="ed"><div class="b">DECEMBER EDITION</div><div class="a"><span>PLAYER</span> <span class="gt">AUCTION</span></div></div><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div></div>';
@@ -1618,6 +1631,7 @@ document.addEventListener("click", function (e) {
   if (a === "close") return closeSheet();
   if (a === "google") return googleIn();
   if (a === "pin") return doPin();
+  if (a === "alloc") return allocNext();
   if (a === "mkpins") return makePins(v || "");
   if (a === "copycap") return copyCap(v);
   if (a === "kickcaps") return confirmIt("Sign out every captain phone?", "Captains will need to open their link and type their PIN again.", "Sign them out", kickCaps);
