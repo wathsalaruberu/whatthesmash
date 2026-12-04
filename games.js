@@ -20,7 +20,7 @@ var EXPECT = { gladiators: [4, 1], spartans: [4, 1], vikings: [5, 1], samurais: 
 var MAXP = 55, TRIVW = 25, REDW = 2, GOLDW = 1, CAP = 128;
 var PICKLOCK_H = 15, OPEN_H = 19, CLOSE_H = 15;      /* from 4 Dec: open Friday 7 PM, close Sunday 3 PM when play starts */
 var QSECS = 15, GRACE = 2500;                /* quiz clock: 15 s a question, 2.5 s allowance for slow connections */                        /* picks lock Sunday 3 PM, when the first match starts */
-var KINDS = { tot: "more fixture points", ms: "more men's singles points", md: "more men's doubles points", xd: "more mixed doubles points" };
+var KINDS = { tot: "more fixture points", ms: "more men's singles points", md: "more men's doubles points", xd: "more mixed doubles points", ws: "more women's singles points" };   /* 4 Dec: team v team picks only (player picks dropped: no-shows and obvious tier gaps) */
 
 /* ---------- time ---------- */
 function at(date, hh, mm) { var p = date.split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2], hh, mm || 0) - TZ; }
@@ -582,6 +582,7 @@ function pickPool(wk, r) {
   ts.forEach(function (a, i) { ts.slice(i + 1).forEach(function (b) { Object.keys(KINDS).forEach(function (k) {
     out.push({ id: "p-" + k + "-" + a + "-" + b, t: "pick", k: "tvt", kind: k, q: tname(a) + " v " + tname(b) + ": who earns " + KINDS[k] + " this Sunday?", o: [tname(a), tname(b)], ot: [a, b], sun: sun });
   }); }); });
+  return out;
   var men = {}, wom = {}; ts.forEach(function (t) { men[t] = (sq[t] || []).filter(function (id) { return lineOf(id) === "m"; }); wom[t] = (sq[t] || []).filter(function (id) { return lineOf(id) === "w"; }); });
   function cmp(x, y, a, b, what) { out.push({ id: "p-cm-" + [x, y].sort().join("-"), t: "pick", k: "cmp", cat: what, q: "Who earns more " + (what === "WS" ? "women's" : "men's") + " singles points this Sunday: " + pname(x) + " or " + pname(y) + "?", o: [pname(x), pname(y)], ot: [a, b], op: [x, y], sun: sun }); }
   ts.forEach(function (a, i) { ts.slice(i + 1).forEach(function (b) {
@@ -613,7 +614,7 @@ function generate(wk, salt) {
       function take(list, n, ok) { for (var i = 0; i < list.length && n > 0; i++) { var q = list[i]; if (taken[q.id] || (ok && !ok(q))) continue; taken[q.id] = 1; mine.push(q); n--; } return n; }
       var notMe = function (q) { return !(q.subj || []).length || q.subj.indexOf(pid) < 0; };
       var notMeP = function (q) { return !q.op || q.op.indexOf(pid) < 0; };
-      var m1 = take(TV, 2), m2 = take(PV, 2, notMeP); if (m2) m1 += take(TV, m2); if (m1) warn.push(pname(pid) + ": only " + (4 - m1) + " match picks");
+      var m1 = take(TV, 4); if (m1) warn.push(pname(pid) + ": only " + (4 - m1) + " match picks");
       var s1 = take(ST, 3, notMe); if (s1) { s1 = take(F, s1); warn.push(pname(pid) + ": not enough stats, used facts instead"); }
       var f1 = take(F, 3); if (f1) warn.push(pname(pid) + ": not enough facts");
       mine.forEach(function (q) { qs[q.id] = q; });
