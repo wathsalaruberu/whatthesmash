@@ -635,7 +635,7 @@ function adminView(vid) {
   /* squads */
   var sqh = '<div class="card wg-adm"><b>December squads</b>' + decTeams().map(function (tm) { var ids = sq[tm] || [], m = ids.filter(function (id) { return lineOf(id) === "m"; }).length, f = ids.length - m, ex = EXPECT[tm]; return '<div class="row" style="justify-content:space-between">' + tchip(tm) + '<span class="small ' + (ex && (m !== ex[0] || f !== ex[1]) ? "" : "muted") + '">' + m + (m === 1 ? " man · " : " men · ") + f + (f === 1 ? " woman" : " women") + (ex && (m !== ex[0] || f !== ex[1]) ? ' <b style="color:var(--gold)">(expected ' + ex[0] + " + " + ex[1] + ")</b>" : "") + "</span></div>"; }).join("") +
     (squadSet() ? "" : '<div class="wg-warn">Squads aren\'t confirmed yet. They\'re read from each player\'s team for now. Check them and save.</div>') + '<button type="button" class="btn sm ghost" data-act="gsquad">Check and save squads</button></div>';
-  h += rosterCard() + signAdmin() + sqh;
+  h += rosterCard() + signAdmin() + linkCard() + sqh;
   if (page === "edit" && (d || g)) return h + editList(wk);
   if (page === "res" && g) return h + resultsPage(wk);
   if (page === "score" && g) return h + scorePage(wk);
@@ -905,6 +905,24 @@ function finish(id, x, w, price, line, why) {
 }
 function rtmCheck(id) { return FS.doc("signRTM/" + id).get().then(function (d) { RTMD[id] = d.exists ? d.data() : null; return RTMD[id]; }, function () { return null; }); }
 
+
+/* ---------- Link a sign-in to the right profile (when a player made a second profile by mistake) ---------- */
+function linkCard() { return '<div class="card wg-adm"><b>Fix a double profile</b><span class="small muted">When a player signed in and made a new profile instead of claiming theirs. Moves their sign-in to the right profile and hides the extra one.</span><button type="button" class="btn sm ghost" data-act="glink">Fix a double profile</button></div>'; }
+function linkSheet() {
+  var src = Object.keys(A.P).filter(function (id) { var p = A.P[id]; return p && !p.removed && !p.team && (p.uids || []).length; });
+  var dst = Object.keys(A.P).filter(function (id) { var p = A.P[id]; return p && !p.removed && p.team && !(p.uids || []).length; });
+  if (!src.length || !dst.length) { toast(!src.length ? "No extra profiles with a sign-in found." : "Every team profile already has a sign-in."); return; }
+  var o = function (ids, sub) { return ids.sort(function (a, b) { return pname(a).localeCompare(pname(b)); }).map(function (id) { return '<option value="' + id + '">' + esc(pname(id)) + (sub ? " · " + esc(tname(A.P[id].team)) : "") + "</option>"; }).join(""); };
+  openSheet("Fix a double profile", '<label class="fld"><span>The extra profile they made (has the sign-in)</span><select name="src">' + o(src) + '</select></label><label class="fld"><span>Their real profile (on the team)</span><select name="dst">' + o(dst, 1) + '</select></label><p class="tiny muted">The real profile keeps its name, photo, team and trivia questions. The extra one is hidden.</p>', function (f) {
+    var v = vals(f, ["src", "dst"]), a = A.P[v.src], b = A.P[v.dst];
+    if (!a || !b || v.src === v.dst) return Promise.reject({ userMsg: "Pick two different profiles." });
+    var bt = FS.batch();
+    bt.update(FS.doc("players/" + v.dst), { uids: (a.uids || []).slice() });
+    bt.update(FS.doc("players/" + v.src), { uids: [], removed: true, replacedBy: v.dst });
+    return bt.commit().then(function () { return pname(v.dst) + " is linked. Ask them to reopen the app."; });
+  }, { save: "Link and hide the extra" });
+}
+
 /* ---------- December roster: one-time setup the Club Lead runs once (confirmed 4 Dec) ---------- */
 var ROSTER = {
   teams: {
@@ -1000,6 +1018,7 @@ function wire() {
     rtmCheck(id).then(function (r) { var m = r && r.match && wallet(x.by) >= x.pend.price; return finish(id, x, m ? x.by : x.pend.winner, x.pend.price, x.res && x.res.bids, m ? tname(x.by) + " used the Right to Match." : ""); }).catch(oops);
   };
   ACT.gsvoid = function (v0) { var id = v0; if (!isLead()) return; openSheet("Cancel this signing?", '<p class="small">Bidding stops and nobody signs him. Wallets don\'t change.</p>', function () { return FS.doc("sign/" + id).update({ status: "void" }).then(function () { return "Signing cancelled"; }); }, { save: "Cancel signing" }); };
+  ACT.glink = function () { if (isLead()) linkSheet(); };
   ACT.groster = function () { if (!isLead()) return; rosterSheet(); };
   ACT.ghunt = function () { openSheet("Bauble Hunt", '<p class="small" style="margin:0 0 8px">3 red baubles and 1 golden bauble are hidden around the app until Sunday 3 PM. Everyone\'s are in different places, so a teammate can\'t show you where yours are.</p><p class="small" style="margin:0 0 8px">Tap one to collect it. Red baubles earn your team up to 6 points (2 × your squad\'s average finds). The first player in the club to find their golden bauble earns their team +1. Once you\'ve found all 3 reds, you\'ll see whether the golden +1 is still up for grabs.</p>', null); };
   ACT.gbaub = function (v) { var el = document.querySelector('.wg-b[data-v="' + v + '"]'); found(v, el); };
