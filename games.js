@@ -121,8 +121,8 @@ function markOpen(wk) {
     .then(function () { return FS.doc("gamePlays/" + wk + "_" + S.me).set({ wk: wk, pid: S.me }, { merge: true }); })
     .then(function () { BUSY = false; toast("Trivia opened · +5 points"); }, function (e) { BUSY = false; if (!(e && e.code === "permission-denied")) oops(e); });
 }
-/* the own-team rule: if my team is in a pick, I can back my team or skip */
-function ownOnly(q) { var my = teamOfP(S.me); return q.t === "pick" && my && (q.ot || []).indexOf(my) >= 0 ? my : ""; }
+/* the own-team rule was removed on 5 Dec: everyone picks freely */
+function ownOnly(q) { return ""; } /* Dec 5: picks are free, players can back either team */
 
 /* ---------- views ---------- */
 var BULB = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="#b6f23a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -130,7 +130,7 @@ function css() {
   if (document.getElementById("wgcss")) return;
   var s = document.createElement("style"); s.id = "wgcss";
   s.textContent = [
-    ".wg-home{order:1;position:relative;overflow:hidden;width:100%;text-align:left;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:24px;background:linear-gradient(#17112e,#17112e) padding-box,linear-gradient(120deg,#b6f23a,#ff174f 45%,#c02cff) border-box;border:1.5px solid transparent;box-shadow:0 14px 34px -16px rgba(192,44,255,.6)}",
+    ".wg-home{order:1;position:relative;overflow:hidden;width:100%;min-height:200px;text-align:left;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:24px;background:linear-gradient(#17112e,#17112e) padding-box,linear-gradient(120deg,#b6f23a,#ff174f 45%,#c02cff) border-box;border:1.5px solid transparent;box-shadow:0 14px 34px -16px rgba(192,44,255,.6)}",
     ".wg-home .glow{position:absolute;right:-60px;top:-70px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(182,242,58,.22),transparent 65%);pointer-events:none}",
     ".wg-home .row1{display:flex;align-items:center;gap:8px}",
     ".wg-home .bulb{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(182,242,58,.14)}",
@@ -141,7 +141,7 @@ function css() {
     ".wg-home p{margin:0;color:var(--sub);font-size:13px;font-weight:600}",
     ".wg-home .bar,.wg-go .bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:4px}",
     ".wg-home .bar i,.wg-go .bar i{display:block;height:100%;background:linear-gradient(90deg,#b6f23a,#22d3ee);border-radius:3px}",
-    ".wg-home .row2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}",
+    ".wg-home .row2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}",
     ".wg-home .hunt{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--sub)}",
     ".wg-home .hunt img,.wg-strip .bb img{width:18px;height:18px}.wg-home .hunt img.no{filter:grayscale(1) brightness(.5);opacity:.6}.wg-home .hunt img:last-of-type{margin-right:6px}",
     ".wg-home .cta{margin-left:auto;padding:9px 16px;border-radius:999px;background:var(--grad);font-weight:800;font-size:13.5px;box-shadow:0 6px 18px -6px rgba(255,23,79,.7)}",
@@ -200,6 +200,9 @@ function css() {
     ".wg-tn{display:flex;align-items:center;gap:8px;font-weight:800}",
     ".wg-tn i{width:10px;height:10px;border-radius:3px;display:inline-block}",
     ".wg-ppl{display:flex;flex-wrap:wrap;gap:8px}",
+    ".wg-wks{display:flex;gap:6px}.wg-wks button{padding:7px 14px;border-radius:999px;background:var(--surface);border:0;font-weight:800;font-size:13px;color:var(--sub)}.wg-wks button.on{background:var(--grad);color:#fff}",
+    ".wg-pls td:first-child{white-space:nowrap}.wg-pls .rk{display:inline-block;width:22px;color:var(--sub);font-weight:800}.wg-pls i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:4px;vertical-align:middle}.wg-pls .wgold{color:#F4C542;font-weight:900}.wg-pls td:not(:first-child),.wg-pls th:not(:first-child){text-align:center}.wg-pls tr.wgme td{color:var(--lime);background:rgba(182,242,58,.07)}",
+    ".wg-more{align-self:center;background:rgba(255,255,255,.06);border:0;border-radius:999px;padding:8px 16px;font-weight:800;font-size:13px;color:var(--ink)}",
     ".wg-ppl span{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:999px;background:rgba(255,255,255,.05);font-size:13px;font-weight:700}",
     ".wg-ppl span.no{opacity:.45}",
     ".wg-ppl .av{width:24px;height:24px;font-size:10px}",
@@ -243,7 +246,7 @@ function css() {
     "@keyframes wgpop{0%{transform:scale(1)}40%{transform:scale(1.9) rotate(12deg)}100%{transform:scale(0) rotate(40deg);opacity:0}}",
     ".wg-aw{display:flex;flex-direction:column;gap:4px}",
     ".wg-sg{display:flex;flex-direction:column;gap:6px}.wg-sgk{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--lime,#B6F23A)}.wg-sg .btn{align-self:flex-start}.wg-row{display:flex;gap:8px;flex-wrap:wrap}.wg-sgl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line,#2A2A48);font-size:13px}",
-    ".wg-home .row1 .bulb{display:none}.wg-home h3,.wg-home>p{padding-right:86px}.wg-ic{position:absolute;right:14px;top:48px;width:78px;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}.wg-ic .fl{position:relative;width:70px;height:70px;perspective:400px;animation:icfl 3.5s ease-in-out infinite}.wg-ic img{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;filter:drop-shadow(0 0 10px rgba(244,197,66,.45))}.wg-ic .i1{animation:icA 8s ease-in-out infinite}.wg-ic .i2{animation:icB 8s ease-in-out infinite;filter:drop-shadow(0 0 12px rgba(192,44,255,.6))}.wg-ic .lb{position:relative;height:14px;width:100%;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;text-align:center}.wg-ic .lb i{position:absolute;inset:0;font-style:normal}.wg-ic .lb .l1{color:#F4C542;animation:lbA 8s ease-in-out infinite}.wg-ic .lb .l2{color:#d58bff;animation:lbB 8s ease-in-out infinite}@keyframes icfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes icA{0%,40%{transform:rotateY(0);opacity:1}48%,92%{transform:rotateY(90deg);opacity:0}100%{transform:rotateY(0);opacity:1}}@keyframes icB{0%,42%{transform:rotateY(-90deg);opacity:0}50%,90%{transform:rotateY(0);opacity:1}98%,100%{transform:rotateY(-90deg);opacity:0}}@keyframes lbA{0%,40%{opacity:1}48%,92%{opacity:0}100%{opacity:1}}@keyframes lbB{0%,42%{opacity:0}50%,90%{opacity:1}98%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.wg-ic .fl,.wg-ic img,.wg-ic .lb i{animation:none}.wg-ic .i2,.wg-ic .l2{opacity:0}}",
+    ".wg-home .row1 .bulb{display:none}.wg-home h3,.wg-home>p{padding-right:86px}.wg-ic{position:absolute;right:14px;top:42px;width:78px;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}.wg-ic .fl{position:relative;width:70px;height:70px;perspective:400px;animation:icfl 3.5s ease-in-out infinite}.wg-ic img{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;filter:drop-shadow(0 0 10px rgba(244,197,66,.45))}.wg-ic .i1{animation:icA 8s ease-in-out infinite}.wg-ic .i2{animation:icB 8s ease-in-out infinite;filter:drop-shadow(0 0 12px rgba(192,44,255,.6))}.wg-ic .lb{position:relative;height:14px;width:100%;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;text-align:center}.wg-ic .lb i{position:absolute;inset:0;font-style:normal}.wg-ic .lb .l1{color:#F4C542;animation:lbA 8s ease-in-out infinite}.wg-ic .lb .l2{color:#d58bff;animation:lbB 8s ease-in-out infinite}@keyframes icfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}@keyframes icA{0%,40%{transform:rotateY(0);opacity:1}48%,92%{transform:rotateY(90deg);opacity:0}100%{transform:rotateY(0);opacity:1}}@keyframes icB{0%,42%{transform:rotateY(-90deg);opacity:0}50%,90%{transform:rotateY(0);opacity:1}98%,100%{transform:rotateY(-90deg);opacity:0}}@keyframes lbA{0%,40%{opacity:1}48%,92%{opacity:0}100%{opacity:1}}@keyframes lbB{0%,42%{opacity:0}50%,90%{opacity:1}98%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.wg-ic .fl,.wg-ic img,.wg-ic .lb i{animation:none}.wg-ic .i2,.wg-ic .l2{opacity:0}}",
     ".wg-awh{display:flex;align-items:center;gap:12px}.wg-awh img{width:56px;height:56px;object-fit:contain;flex:none}.wg-awh>span{display:flex;flex-direction:column}",
     ".wg-aw div{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}",
     ".wg-aw div em{font-style:normal;color:var(--dim);font-weight:800;width:18px}",
@@ -307,7 +310,7 @@ function view(vid) {
     h += qSection(wk, "Match picks", ph === "scored" ? "Results" : "Waiting for Sunday's results", pk);
     h += qSection(wk, "Quiz", ph === "scored" ? "Results" : "Answers revealed with the scores", qz);
   }
-  if (isDec(wk) || DEC.some(function (x) { return SC[x]; })) h += teamBoard(wk);
+  if (isDec(wk) || DEC.some(function (x) { return SC[x]; })) h += teamBoard(wk) + weekScores();
   try { h += signSection(); } catch (e) {}
   h += awards();
   return h;
@@ -425,6 +428,25 @@ function teamTotals() {
   var o = {}; decTeams().forEach(function (t) { o[t] = { triv: 0, baub: 0, tot: 0, w: {} }; });
   DEC.forEach(function (wk) { var s = SC[wk]; if (!s || !s.final || !s.teams) return; Object.keys(s.teams).forEach(function (t) { if (!o[t]) return; var x = s.teams[t]; o[t].triv += x.triv; o[t].baub += x.baub; o[t].tot += x.tot; o[t].w[wk] = x.tot; }); });
   return o;
+}
+/* weekend scores: each finished weekend's team split and player scores (added 5 Dec) */
+var WKSEL = "", WKALL = false;
+function weekScores() {
+  var fin = DEC.filter(function (x) { return SC[x] && SC[x].final && SC[x].pl; });
+  if (!fin.length) return "";
+  var wk = fin.indexOf(WKSEL) >= 0 ? WKSEL : fin[fin.length - 1], s = SC[wk], n = DEC.indexOf(wk) + 1;
+  var h = '<div class="wg-sec"><h3>Weekend scores<small>Weekend ' + n + "</small></h3>";
+  if (fin.length > 1) h += '<div class="wg-wks">' + fin.map(function (x) { return '<button type="button" class="' + (x === wk ? "on" : "") + '" data-act="gwk" data-v="' + x + '">W' + (DEC.indexOf(x) + 1) + "</button>"; }).join("") + "</div>";
+  var ts = Object.keys(s.teams || {}).sort(function (a, b) { return s.teams[b].tot - s.teams[a].tot; });
+  h += '<div class="card"><table class="wg-tbl"><tr><th>Team</th><th>Trivia</th><th>Baubles</th><th>Total</th></tr>' + ts.map(function (t) { var x = s.teams[t]; return "<tr><td>" + tchip(t) + "</td><td>" + fmt(x.triv) + "</td><td>" + fmt(x.baub) + "</td><td><b>" + fmt(x.tot) + "</b></td></tr>"; }).join("") + "</table>" +
+    (s.golden ? '<p class="tiny muted" style="margin:0">Golden bauble: ' + esc(pname(s.golden.pid)) + " found it first.</p>" : "") + "</div>";
+  h += "";
+  var rows = Object.keys(s.pl).filter(function (id) { return !s.pl[id].lead; }).sort(function (a, b) { return s.pl[b].sc - s.pl[a].sc || s.pl[b].red - s.pl[a].red || (pname(a) < pname(b) ? -1 : 1); });
+  var show = WKALL ? rows : rows.slice(0, 5);
+  if (!WKALL && S.me && rows.indexOf(S.me) >= 5) show = show.concat([S.me]);
+  h += '<div class="card"><b style="font-size:14px">Player scores</b><table class="wg-tbl wg-pls"><tr><th>Player</th><th>Trivia</th><th>Red</th><th>Gold</th></tr>' + show.map(function (id) { var x = s.pl[id], r = rows.indexOf(id) + 1, win = s.golden && s.golden.pid === id; return '<tr class="' + (id === S.me ? "wgme" : "") + '"><td><span class="rk">' + r + "</span>" + esc(pname(id)) + ' <i style="background:' + tdef(x.team).color + '"></i></td><td><b>' + x.sc + '</b><span class="muted">/55</span></td><td>' + x.red + "/3</td><td>" + (win ? '<span class="wgold">+1</span>' : x.gold ? "✓" : '<span class="muted">–</span>') + "</td></tr>"; }).join("") + "</table>" +
+    '<p class="tiny muted" style="margin:0">Trivia out of 55 · red baubles found · ✓ found their golden bauble, +1 for the first.</p>' + (rows.length > 5 ? '<button type="button" class="wg-more" data-act="gwkall">' + (WKALL ? "Show fewer" : "Show all " + rows.length) + "</button>" : "") + "</div>";
+  return h + "</div>";
 }
 function teamBoard(wk) {
   var o = teamTotals(), ts = decTeams().slice().sort(function (a, b) { return o[b].tot - o[a].tot; }), any = DEC.some(function (x) { return SC[x] && SC[x].final; });
@@ -748,8 +770,8 @@ function score(wk, g, key, plays, seen) {
       var sc = isL ? 0 : (o ? 5 : 0) + 5 * pk + 5 * ot;
       var r = isL ? 0 : Math.min(3, (s.red || []).length);
       sum += sc; red += r;
-      pl[pid] = { o: o, pk: pk, ot: ot, sc: sc, red: r, lead: isL, team: t };
-      var gt = tsMs(s.gold); if (!isL && gt && (!golden || gt < golden.at)) golden = { pid: pid, team: t, at: gt };
+      var gt = tsMs(s.gold);
+      pl[pid] = { o: o, pk: pk, ot: ot, sc: sc, red: r, gold: !isL && !!gt, lead: isL, team: t }; if (!isL && gt && (!golden || gt < golden.at)) golden = { pid: pid, team: t, at: gt };
     });
     var triv = nb ? TRIVW * sum / (MAXP * nb) : 0, rb = nb ? REDW * red / nb : 0;
     teams[t] = { n: n, nb: nb, sum: sum, red: red, triv: triv, rb: rb, gold: 0, baub: rb, tot: 0 };
@@ -991,6 +1013,8 @@ function wire() {
   ACT["nav-games"] = function () { go("games", ""); };
   ACT.gadm = function (v) { if (S.view === "games" && String(S.vid || "").indexOf("adm") === 0) { S.vid = v; render(); window.scrollTo(0, 0); } else go("games", v); };
   ACT.gans = function (v, id) { answer(id, v); };
+  ACT.gwk = function (v) { WKSEL = v; WKALL = false; render(); };
+  ACT.gwkall = function () { WKALL = !WKALL; render(); };
   ACT.gnav = function (v) { if (S.view === "games") { S.vid = v || ""; render(); window.scrollTo(0, 0); } else go("games", v || ""); };
   ACT.gqstart = function (v, id) { qStart(id); };
   ACT.gqans = function (v, id) { qAnswer(focusWk(), id, +v); };
