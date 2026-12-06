@@ -764,7 +764,7 @@ function score(wk, g, key, plays, seen) {
       var p = plays[pid] || {}, a = p.ans || {}, s = seen[pid] || {}, isL = pid === L, o = !!s.open, pk = 0, ot = 0;
       (g.asg[pid] || []).forEach(function (qid) {
         var q = g.qs[qid], x = a[qid]; if (!q || !x || x.i == null || x.i < 0) return;
-        if (q.t === "pick") { if (res[qid] != null && res[qid] >= 0 && res[qid] === x.i) pk++; }
+        if (q.t === "pick") { if (res[qid] === -1 || (res[qid] != null && res[qid] >= 0 && res[qid] === x.i)) pk++; } /* 6 Dec: a void pick counts as right for everyone who answered it */
         else if (key[qid] != null && key[qid] === x.i && inTime(x)) ot++;
       });
       var sc = isL ? 0 : (o ? 5 : 0) + 5 * pk + 5 * ot;
