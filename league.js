@@ -189,6 +189,7 @@ function deskView() {
     return h + '<div class="dlg-hero"><b>Set up December</b><span>Creates the 162 match slots for the month (27 for each pair of teams: 12 men\'s singles, 3 women\'s singles, 8 men\'s doubles, 4 mixed doubles) and the four Sundays. You only do this once.</span></div><button type="button" class="btn" data-act="wlmake">Create December fixtures</button></div>';
   }
   h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="courts"><span>Court board<small>Every court side by side · scores, walkovers, changes</small></span><b>›</b></button>';
+  h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="paste"><span>Paste results<small>Save a whole day of results at once</small></span><b>›</b></button>';
   h += attFold() + recBox();
   var pl = played(), n = MOREDESK ? pl.length : 5;
   h += '<div class="dlg-sec"><h3>Recorded<small>' + pl.length + " of " + fxAll().length + '</small></h3><div class="dlg-card">' + (pl.length ? pl.slice(0, n).map(function (f) { return resRow(f, true); }).join("") + (pl.length > 5 ? '<button type="button" class="dlg-more" data-act="wlmore" data-v="desk">' + (MOREDESK ? "Show fewer" : "Show all " + pl.length) + "</button>" : "") : '<span class="dlg-note">Nothing recorded yet.</span>') + "</div></div>";
@@ -387,6 +388,9 @@ ACT.cbwoundo = function (v) { woUndo(v); };
 ACT.cbdrop = function (v) { dropSheet(v); };
 ACT.cbfill = function () { fillFromPlan(); };
 ACT.cbclear = function () { clearUnplayed(); };
+ACT.wlimpday = function (v) { var t = document.getElementById("wlimpt"); if (t) IMP.text = t.value; IMP.date = v; IMP.rows = null; render(); };
+ACT.wlimpcheck = function () { var t = document.getElementById("wlimpt"); if (t) IMP.text = t.value; impCheck(); render(); };
+ACT.wlimpsave = function () { impSave(); };
 ACT.wlundo = function (v) { openUndo(v); };
 document.addEventListener("input", function (e) { var id = e.target && e.target.id; if (id === "wlsa") REC.a = e.target.value; else if (id === "wlsb") REC.b = e.target.value; });
 
@@ -553,7 +557,92 @@ function clearUnplayed() {
     return b.commit().then(function () { return L.length + " matches taken off the courts"; });
   }, { save: "Clear them", wait: true });
 }
-function view(vid) { return vid === "desk" ? deskView() : vid === "courts" ? boardView() : tablesView(); }
+
+/* ---------- Paste results (Club Lead): check a whole day's results, then save them in one go ---------- */
+var IMP = { text: "", date: "", rows: null, plan: null, busy: false };
+var CATW = { ms: "ms", ws: "ws", md: "md", xd: "xd" };
+function teamByName(w) { w = String(w || "").toLowerCase(); return TEAMS.filter(function (t) { return t === w || tname(t).toLowerCase() === w; })[0] || ""; }
+function playerIn(t, nm) {
+  var sq = WL.squads()[t] || [], n = String(nm || "").trim().toLowerCase(); if (!n) return { err: "missing player" };
+  var ex = sq.filter(function (id) { return pname(id).toLowerCase() === n; });
+  if (ex.length === 1) return { id: ex[0] };
+  var st = sq.filter(function (id) { return pname(id).toLowerCase().indexOf(n) === 0 || pname(id).toLowerCase().split(" ")[0] === n; });
+  if (st.length === 1) return { id: st[0] };
+  return { err: st.length ? "\"" + nm + "\" matches more than one " + tname(t) + " player" : "\"" + nm + "\" isn't in the " + tname(t) + " squad" };
+}
+function impCheck() {
+  var d = IMP.date || (IMP.date = defSunday()), lines = IMP.text.split(/\n/).map(function (x) { return x.trim(); }).filter(function (x) { return /^(ms|ws|md|xd)\b/i.test(x); });
+  var FX = WL.state.FX, backup = {}, ups = {}, rows = [];
+  var FLDS = ["status", "side", "date", "court", "res", "games"];
+  function keep(f) { if (backup[f.id]) return; var o = {}; FLDS.forEach(function (k) { o[k] = f[k] === undefined ? undefined : JSON.parse(JSON.stringify(f[k])); }); backup[f.id] = o; }
+  /* 1. this Sunday's unplayed court matches come off first */
+  fxAll().forEach(function (f) { if (f.status === "SCHEDULED" && f.date === d) { keep(f); f.status = "PENDING"; ups[f.id] = { status: "PENDING", side: {}, date: null, court: null, slot: null, audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Taken off court " + f.court + " (not played) when the day's results were pasted" }]) }; f.side = {}; f.date = null; f.court = null; } });
+  var cleared = Object.keys(ups).length;
+  /* 2. each line: read it, check it, give it a free slot, count it for the lines after it */
+  lines.forEach(function (ln, i) {
+    var r = { n: i + 1, line: ln, errs: [] };
+    var m = ln.match(/^(ms|ws|md|xd)\s+(\S+)\s+(.+?)\s+v\s+(\S+)\s+(.+?)\s*:\s*(\d+)\s*[-–]\s*(\d+)\s*$/i);
+    if (!m) { r.errs.push("Can't read this line. Use: MS Team Player v Team Player: 15-12"); rows.push(r); return; }
+    var cat = m[1].toLowerCase(), a = teamByName(m[2]), b = teamByName(m[4]);
+    if (!a) r.errs.push("Team \"" + m[2] + "\" not found"); if (!b) r.errs.push("Team \"" + m[4] + "\" not found");
+    if (r.errs.length) { rows.push(r); return; }
+    var side = {}; [[a, m[3]], [b, m[5]]].forEach(function (x) { side[x[0]] = x[1].split(/\s*&\s*/).map(function (nm) { var q = playerIn(x[0], nm); if (q.err) r.errs.push(q.err); return q.id; }); });
+    var sa = +m[6], sb = +m[7], j = WL.judge(cat, sa, sb); if (j.error) r.errs.push(j.error);
+    var pr = [a, b];
+    if (!r.errs.length) {
+      var key = WL.pairKey(a, b), slot = fxAll().filter(function (f) { return f.status === "PENDING" && f.cat === cat && WL.pairKey(f.pair[0], f.pair[1]) === key; }).sort(function (x, y) { return x.n - y.n; })[0];
+      if (!slot) r.errs.push("All " + CAT[cat].n + " matches between " + tname(a) + " and " + tname(b) + " are already played");
+      else {
+        var probs = WL.check({ id: slot.id, pair: slot.pair, cat: cat }, side); probs.forEach(function (e) { r.errs.push(e); });
+        if (!probs.length) {
+          var res = {}; res[a] = j.pts[0]; res[b] = j.pts[1];
+          keep(slot);
+          var what = "Recorded " + tname(a) + " " + sa + "–" + sb + " " + tname(b) + " (" + names(side[a]) + " v " + names(side[b]) + ", " + dLabel(d) + ", pasted)";
+          ups[slot.id] = { status: "PLAYED", side: side, games: [[sa, sb]], res: res, kind: j.kind, date: d, court: null, slot: null, reason: "", recAt: Date.now() + i, was: null, audit: (slot.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) };
+          slot.status = "PLAYED"; slot.side = side; slot.date = d; slot.res = res; slot.games = [[sa, sb]];
+          r.ok = { a: a, b: b, cat: cat, side: side, sa: sa, sb: sb, pts: [j.pts[0], j.pts[1]], kind: j.kind };
+        }
+      }
+    }
+    rows.push(r);
+  });
+  /* 3. put the live data back exactly as it was: nothing is saved until "Save" */
+  Object.keys(backup).forEach(function (id) { var f = FX[id], o = backup[id]; FLDS.forEach(function (k) { if (o[k] === undefined) delete f[k]; else f[k] = o[k]; }); });
+  IMP.rows = rows; IMP.plan = { ups: ups, cleared: cleared, n: rows.filter(function (x) { return x.ok; }).length, bad: rows.filter(function (x) { return !x.ok; }).length };
+}
+function impView() {
+  css(); WL.start();
+  var h = hdr("Paste results", true) + '<div class="dlg">';
+  if (!lead()) return h + '<div class="empty">Only the Club Lead can do this.</div></div>';
+  if (!WL.ready()) return h + loading() + "</div>";
+  if (!fxAll().length) return h + '<div class="empty">Create the December fixtures first.</div></div>';
+  var d = IMP.date || (IMP.date = defSunday());
+  h += '<div class="dlg-sec"><h3>1 · Sunday</h3><div class="dlg-chips">' + WL.sundays().map(function (x) { return '<button type="button" class="dlg-chip' + (x === d ? " on" : "") + '" data-act="wlimpday" data-v="' + x + '">' + esc(dLabel(x)) + "</button>"; }).join("") + "</div></div>";
+  h += '<div class="dlg-sec"><h3>2 · Paste the results</h3><span class="dlg-note">One match per line, like: MS Gladiators Bhasura v Samurais Dhanujaya: 17-15. Other lines are ignored.</span><textarea id="wlimpt" rows="9" style="width:100%;font:600 14px/1.5 Poppins,sans-serif;padding:12px;border-radius:14px;border:1px solid var(--edge,#2a2a48);background:var(--bg,#0b0b16);color:#fff">' + esc(IMP.text) + '</textarea><button type="button" class="btn" data-act="wlimpcheck">Check results</button></div>';
+  if (IMP.rows) {
+    var P = IMP.plan, tot = {};
+    IMP.rows.forEach(function (r) { if (r.ok) { tot[r.ok.a] = (tot[r.ok.a] || 0) + r.ok.pts[0]; tot[r.ok.b] = (tot[r.ok.b] || 0) + r.ok.pts[1]; } });
+    h += '<div class="dlg-sec"><h3>3 · Check<small>' + P.n + " ready" + (P.bad ? " · " + P.bad + " to fix" : "") + "</small></h3>";
+    if (P.cleared) h += '<span class="dlg-note">Also takes ' + P.cleared + " unplayed matches off the courts for " + esc(dLabel(d)) + ".</span>";
+    h += '<div class="dlg-card">' + IMP.rows.map(function (r) {
+      if (!r.ok) return '<div class="dlg-res" style="border-left:3px solid #ff5f7e;padding-left:8px"><span><b>Line ' + r.n + "</b> " + esc(r.line) + '</span><span style="color:#ff8aa6">' + esc(r.errs.join(" · ")) + "</span></div>";
+      var o = r.ok; return '<div class="dlg-res"><span>' + tdot(o.a) + " " + esc(names(o.side[o.a])) + " <b>" + o.sa + "–" + o.sb + "</b> " + esc(names(o.side[o.b])) + " " + tdot(o.b) + ' <small class="muted">' + esc(CAT[o.cat].sh || CAT[o.cat].n) + '</small></span><span class="dlg-note">+' + WL.fmt(o.pts[0]) + " / +" + WL.fmt(o.pts[1]) + " · " + esc(kindWord(o.kind)) + "</span></div>";
+    }).join("") + "</div>";
+    h += '<span class="dlg-note">Match points in this paste: ' + Object.keys(tot).map(function (t) { return esc(tname(t)) + " " + WL.fmt(tot[t]); }).join(" · ") + "</span>";
+    h += P.bad ? '<span class="dlg-note" style="color:#ff8aa6">Fix the red lines in the box above and check again. Nothing is saved until every line is ready.</span>' : '<button type="button" class="btn" data-act="wlimpsave">Save ' + P.n + " results</button>";
+    h += "</div>";
+  }
+  return h + "</div>";
+}
+function impSave() {
+  if (!lead() || IMP.busy || !IMP.plan || IMP.plan.bad || !IMP.plan.n) return;
+  impCheck(); if (IMP.plan.bad) { redraw(); return toast("Something changed: check the red lines."); }
+  var ids = Object.keys(IMP.plan.ups), b = fs().batch();
+  ids.forEach(function (id) { var u = IMP.plan.ups[id]; u.by = me(); u.at = sv(); b.update(fs().doc("dlFx/" + id), u); });
+  IMP.busy = true;
+  b.commit().then(function () { var n = IMP.plan.n; IMP.busy = false; IMP.text = ""; IMP.rows = null; IMP.plan = null; toast(n + " results saved"); ACT.wlgo("tables"); }, function (e) { IMP.busy = false; oops(e); });
+}
+function view(vid) { return vid === "desk" ? deskView() : vid === "courts" ? boardView() : vid === "paste" ? impView() : tablesView(); }
 WL.view = view; WL.deskCard = deskCard; WL.deskView = deskView; WL.tablesView = tablesView; WL.tablesBody = tablesOnly; WL.dayCard = dayCard;
 WL._desk = { REC: REC, ATTD: ATTD, save: save, makeFixtures: makeFixtures };
 /* "Play this" from the captains' match plan: fill the Record a match form and open the desk */
