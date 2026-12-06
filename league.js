@@ -386,6 +386,7 @@ ACT.cbwo = function (v) { woSheet(v); };
 ACT.cbwoundo = function (v) { woUndo(v); };
 ACT.cbdrop = function (v) { dropSheet(v); };
 ACT.cbfill = function () { fillFromPlan(); };
+ACT.cbclear = function () { clearUnplayed(); };
 ACT.wlundo = function (v) { openUndo(v); };
 document.addEventListener("input", function (e) { var id = e.target && e.target.id; if (id === "wlsa") REC.a = e.target.value; else if (id === "wlsb") REC.b = e.target.value; });
 
@@ -427,6 +428,7 @@ function boardView() {
     '<span class="dlg-note">' + done + " done · " + left + " to play</span>";
   var canPlan = window.WLC && WLC.suggestions && WL.slDate() === d;
   if (canPlan) h += '<button type="button" class="btn sm" data-act="cbfill">Fill courts from the match plan</button>';
+  if (left) h += '<button type="button" class="btn sm ghost" data-act="cbclear">Clear unplayed (' + left + ")</button>";
   h += "</div>";
   var extra = all.filter(function (f) { return +f.court > n; });
   h += '<div class="cb-grid" style="--n:' + n + '">';
@@ -524,14 +526,32 @@ function fillFromPlan() {
   var d = cbDate(); if (WL.slDate() !== d) return toast("The match plan is only for today.");
   var r; try { r = WLC.suggestions(d); } catch (e) { r = null; }
   if (!r || r.sealed) return toast("The match plan opens at 3 PM, when the captains' lists unseal.");
-  var q = (r.queue || []).filter(function (m) { var f = WL.state.FX[m.fid]; return f && f.status === "PENDING" && m.court <= nCourts(); });
-  if (!q.length) return toast("No new legal matches to add right now.");
-  var base = {}; for (var c = 1; c <= nCourts(); c++) base[c] = nextSlot(d, c);
-  openSheet("Fill the courts?", '<p class="hint">Adds ' + q.length + " legal matches from the match plan, court by court, after anything already on the courts. You can still change players, move courts or take any match off.</p>", function () {
+  var q0 = (r.queue || []).filter(function (m) { var f = WL.state.FX[m.fid]; return f && f.status === "PENDING" && m.court <= nCourts(); });
+  /* only today's fair share: by the end of Sunday k of 4, each team pair has at most ceil(quota x k/4) of each match type used */
+  var suns = WL.sundays(), k = suns.indexOf(d) + 1 || 1, used = {};
+  fxAll().forEach(function (f) { if (f.status !== "PENDING") { var key = WL.pairKey(f.pair[0], f.pair[1]) + "|" + f.cat; used[key] = (used[key] || 0) + 1; } });
+  var q = [];
+  q0.slice().sort(function (a, b) { return a.slot - b.slot || a.court - b.court; }).forEach(function (m) {
+    var f = WL.state.FX[m.fid], key = WL.pairKey(f.pair[0], f.pair[1]) + "|" + f.cat, cap = Math.ceil(WL.QUOTA[f.cat] * k / suns.length);
+    if ((used[key] || 0) < cap) { used[key] = (used[key] || 0) + 1; q.push(m); }
+  });
+  if (!q.length) return toast("Today's share of matches is already on the courts or played.");
+  var base = {}, seq = {}; for (var c = 1; c <= nCourts(); c++) { base[c] = nextSlot(d, c); seq[c] = 0; }
+  q.forEach(function (m) { m._slot = base[m.court] + seq[m.court]++; });
+  openSheet("Fill the courts?", '<p class="hint">Adds ' + q.length + " legal matches from the match plan: today's fair share for each pair of teams, court by court, after anything already on the courts. You can still change players, move courts or take any match off.</p>", function () {
     var b = fs().batch(), n = 0;
-    q.forEach(function (m) { var f = WL.state.FX[m.fid]; b.update(fs().doc("dlFx/" + f.id), { status: "SCHEDULED", side: m.side, date: d, court: m.court, slot: base[m.court] + m.slot, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Put on court " + m.court + " from the match plan" }]) }); n++; });
+    q.forEach(function (m) { var f = WL.state.FX[m.fid]; b.update(fs().doc("dlFx/" + f.id), { status: "SCHEDULED", side: m.side, date: d, court: m.court, slot: m._slot, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Put on court " + m.court + " from the match plan" }]) }); n++; });
     return b.commit().then(function () { return n + " matches added to the courts"; });
   }, { save: "Fill the courts", wait: true });
+}
+function clearUnplayed() {
+  var d = cbDate(), L = onDay(d).filter(function (f) { return f.status === "SCHEDULED"; });
+  if (!L.length) return toast("Nothing unplayed on the courts.");
+  openSheet("Clear unplayed matches?", '<p class="hint">Takes all ' + L.length + " not-yet-played matches off today's courts. They go back to the month's to-play list. Played results and walkovers stay exactly as they are.</p>", function () {
+    var b = fs().batch();
+    L.forEach(function (f) { b.update(fs().doc("dlFx/" + f.id), { status: "PENDING", side: {}, date: null, court: null, slot: null, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Cleared from court " + f.court + " (not played)" }]) }); });
+    return b.commit().then(function () { return L.length + " matches taken off the courts"; });
+  }, { save: "Clear them", wait: true });
 }
 function view(vid) { return vid === "desk" ? deskView() : vid === "courts" ? boardView() : tablesView(); }
 WL.view = view; WL.deskCard = deskCard; WL.deskView = deskView; WL.tablesView = tablesView; WL.tablesBody = tablesOnly; WL.dayCard = dayCard;
