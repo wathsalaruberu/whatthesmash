@@ -571,6 +571,8 @@ function playerIn(t, nm) {
   return { err: st.length ? "\"" + nm + "\" matches more than one " + tname(t) + " player" : "\"" + nm + "\" isn't in the " + tname(t) + " squad" };
 }
 function impCheck() {
+  var sqAll = WL.squads(), nSq = 0; TEAMS.forEach(function (t) { nSq += (sqAll[t] || []).length; });
+  if (!nSq) { IMP.rows = null; IMP.plan = null; toast("The squads are still loading. Wait a few seconds and tap Check again."); return; }
   var d = IMP.date || (IMP.date = defSunday()), lines = IMP.text.split(/\n/).map(function (x) { return x.trim(); }).filter(function (x) { return /^(ms|ws|md|xd)\b/i.test(x); });
   var FX = WL.state.FX, backup = {}, ups = {}, rows = [];
   var FLDS = ["status", "side", "date", "court", "res", "games"];
