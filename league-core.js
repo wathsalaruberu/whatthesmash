@@ -50,7 +50,9 @@ function slDate(ms) { return new Date((ms == null ? nowMs() : ms) + TZ).toISOStr
 function fmt(e) { return String(e / 8); }                                         /* eighths -> "4.125" (exact) */
 function fmtN(x) { return String(Math.round(x * 1000) / 1000); }                  /* a real total, shown to 3 places at most */
 function bump() { VER++; MEMO = {}; try { F.soon(); } catch (e) { try { F.render(); } catch (e2) {} } }
-function memo(k, f) { if (!(k in MEMO)) MEMO[k] = f(); return MEMO[k]; }
+/* cached results are thrown away whenever the player list changes (6 Dec fix: squads were cached as empty when the league loaded before the players) */
+function pver() { var p = A.P || {}, n = 0; for (var k in p) n++; return n; }
+function memo(k, f) { var pv = pver(); if (MEMO.__p !== A.P || MEMO.__n !== pv) { MEMO = { __p: A.P, __n: pv }; } if (!(k in MEMO)) MEMO[k] = f(); return MEMO[k]; }
 
 /* ---------- live data ---------- */
 function start() {
