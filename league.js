@@ -284,7 +284,7 @@ function save() {
   BUSY = true;
   var res = {}; res[pr[0]] = j.pts[0]; res[pr[1]] = j.pts[1];
   var sa = +REC.a, sb = +REC.b, what = "Recorded " + tname(pr[0]) + " " + sa + "–" + sb + " " + tname(pr[1]) + " (" + names(side[pr[0]]) + " v " + names(side[pr[1]]) + ", " + dLabel(date) + ")";
-  var up = { status: "PLAYED", side: side, games: [[sa, sb]], res: res, kind: j.kind, date: date, reason: "", by: me(), at: sv(), recAt: Date.now(),
+  var up = { status: "PLAYED", side: side, games: [{ 0: sa, 1: sb }], res: res, kind: j.kind, date: date, reason: "", by: me(), at: sv(), recAt: Date.now(),
     was: slot.status === "SCHEDULED" ? { status: "SCHEDULED", side: slot.side || {}, date: slot.date || null, court: slot.court == null ? null : slot.court } : null,
     audit: (slot.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) };
   LASTSIG = { k: sig, t: Date.now() };
@@ -314,7 +314,7 @@ function openEdit(id) {
     var j = WL.judge(f.cat, v.sa === "" ? NaN : +v.sa, v.sb === "" ? NaN : +v.sb); if (j.error) return j.error;
     var res = {}; res[pr[0]] = j.pts[0]; res[pr[1]] = j.pts[1];
     var what = "Edited: was " + g[0] + "–" + g[1] + " (" + names(f.side[pr[0]]) + " v " + names(f.side[pr[1]]) + ", " + dLabel(f.date) + "), now " + v.sa + "–" + v.sb + " (" + names(side[pr[0]]) + " v " + names(side[pr[1]]) + ", " + dLabel(v.date) + ")";
-    return fs().doc("dlFx/" + f.id).update({ side: side, games: [[+v.sa, +v.sb]], res: res, kind: j.kind, date: v.date, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) }).then(function () { return "Result updated"; });
+    return fs().doc("dlFx/" + f.id).update({ side: side, games: [{ 0: +v.sa, 1: +v.sb }], res: res, kind: j.kind, date: v.date, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) }).then(function () { return "Result updated"; });
   }, { save: "Save changes", wait: true });
 }
 function openUndo(id) {
@@ -462,7 +462,7 @@ function cbSave(id) {
   var res = {}; res[pr[0]] = j.pts[0]; res[pr[1]] = j.pts[1];
   var sa = +dr[0], sb = +dr[1];
   CB.busy = true;
-  fxUp(f, { status: "PLAYED", games: [[sa, sb]], res: res, kind: j.kind, reason: "", recAt: Date.now(), was: { status: "SCHEDULED", side: f.side || {}, date: f.date || null, court: f.court == null ? null : f.court, slot: f.slot == null ? null : f.slot } },
+  fxUp(f, { status: "PLAYED", games: [{ 0: sa, 1: sb }], res: res, kind: j.kind, reason: "", recAt: Date.now(), was: { status: "SCHEDULED", side: f.side || {}, date: f.date || null, court: f.court == null ? null : f.court, slot: f.slot == null ? null : f.slot } },
     "Recorded " + tname(pr[0]) + " " + sa + "–" + sb + " " + tname(pr[1]) + " (" + names(f.side[pr[0]]) + " v " + names(f.side[pr[1]]) + ", " + dLabel(f.date) + ", court " + f.court + ")").then(function () {
     CB.busy = false; delete CB.draft[id]; toast("Saved: " + tname(pr[0]) + " " + sa + "–" + sb + " " + tname(pr[1])); redraw();
   }, function (e) { CB.busy = false; oops(e); });
@@ -600,7 +600,7 @@ function impCheck() {
           var res = {}; res[a] = j.pts[0]; res[b] = j.pts[1];
           keep(slot);
           var what = "Recorded " + tname(a) + " " + sa + "–" + sb + " " + tname(b) + " (" + names(side[a]) + " v " + names(side[b]) + ", " + dLabel(d) + ", pasted)";
-          ups[slot.id] = { status: "PLAYED", side: side, games: [[sa, sb]], res: res, kind: j.kind, date: d, court: null, slot: null, reason: "", recAt: Date.now() + i, was: null, audit: (slot.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) };
+          ups[slot.id] = { status: "PLAYED", side: side, games: [{ 0: sa, 1: sb }], res: res, kind: j.kind, date: d, court: null, slot: null, reason: "", recAt: Date.now() + i, was: null, audit: (slot.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) };
           slot.status = "PLAYED"; slot.side = side; slot.date = d; slot.res = res; slot.games = [[sa, sb]];
           r.ok = { a: a, b: b, cat: cat, side: side, sa: sa, sb: sb, pts: [j.pts[0], j.pts[1]], kind: j.kind };
         }
