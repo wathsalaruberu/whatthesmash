@@ -189,6 +189,8 @@ function deskView() {
     return h + '<div class="dlg-hero"><b>Set up December</b><span>Creates the 162 match slots for the month (27 for each pair of teams: 12 men\'s singles, 3 women\'s singles, 8 men\'s doubles, 4 mixed doubles) and the four Sundays. You only do this once.</span></div><button type="button" class="btn" data-act="wlmake">Create December fixtures</button></div>';
   }
   h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="courts"><span>Court board<small>Every court side by side · scores, walkovers, changes</small></span><b>›</b></button>';
+  var rv = reversed().length;
+  if (rv) h += '<button type="button" class="btn" data-act="wlfixrev">Fix ' + rv + " reversed scores</button>";
   h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="paste"><span>Paste results<small>Save a whole day of results at once</small></span><b>›</b></button>';
   h += attFold() + recBox();
   var pl = played(), n = MOREDESK ? pl.length : 5;
@@ -284,7 +286,8 @@ function save() {
   BUSY = true;
   var res = {}; res[pr[0]] = j.pts[0]; res[pr[1]] = j.pts[1];
   var sa = +REC.a, sb = +REC.b, what = "Recorded " + tname(pr[0]) + " " + sa + "–" + sb + " " + tname(pr[1]) + " (" + names(side[pr[0]]) + " v " + names(side[pr[1]]) + ", " + dLabel(date) + ")";
-  var up = { status: "PLAYED", side: side, games: [{ 0: sa, 1: sb }], res: res, kind: j.kind, date: date, reason: "", by: me(), at: sv(), recAt: Date.now(),
+  var swap = slot.pair && slot.pair[0] !== pr[0];
+  var up = { status: "PLAYED", side: side, games: [{ 0: swap ? sb : sa, 1: swap ? sa : sb }], res: res, kind: j.kind, date: date, reason: "", by: me(), at: sv(), recAt: Date.now(),
     was: slot.status === "SCHEDULED" ? { status: "SCHEDULED", side: slot.side || {}, date: slot.date || null, court: slot.court == null ? null : slot.court } : null,
     audit: (slot.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) };
   LASTSIG = { k: sig, t: Date.now() };
@@ -391,6 +394,7 @@ ACT.cbclear = function () { clearUnplayed(); };
 ACT.wlimpday = function (v) { var t = document.getElementById("wlimpt"); if (t) IMP.text = t.value; IMP.date = v; IMP.rows = null; render(); };
 ACT.wlimpcheck = function () { var t = document.getElementById("wlimpt"); if (t) IMP.text = t.value; impCheck(); render(); };
 ACT.wlimpsave = function () { impSave(); };
+ACT.wlfixrev = function () { fixReversed(); };
 ACT.wlundo = function (v) { openUndo(v); };
 document.addEventListener("input", function (e) { var id = e.target && e.target.id; if (id === "wlsa") REC.a = e.target.value; else if (id === "wlsb") REC.b = e.target.value; });
 
@@ -598,10 +602,12 @@ function impCheck() {
         var probs = WL.check({ id: slot.id, pair: slot.pair, cat: cat }, side); probs.forEach(function (e) { r.errs.push(e); });
         if (!probs.length) {
           var res = {}; res[a] = j.pts[0]; res[b] = j.pts[1];
+          /* scores are stored in the fixture's own team order (slot.pair), not the order of the pasted line */
+          var g0 = slot.pair[0] === a ? sa : sb, g1 = slot.pair[0] === a ? sb : sa;
           keep(slot);
           var what = "Recorded " + tname(a) + " " + sa + "–" + sb + " " + tname(b) + " (" + names(side[a]) + " v " + names(side[b]) + ", " + dLabel(d) + ", pasted)";
-          ups[slot.id] = { status: "PLAYED", side: side, games: [{ 0: sa, 1: sb }], res: res, kind: j.kind, date: d, court: null, slot: null, reason: "", recAt: Date.now() + i, was: null, audit: (slot.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) };
-          slot.status = "PLAYED"; slot.side = side; slot.date = d; slot.res = res; slot.games = [[sa, sb]];
+          ups[slot.id] = { status: "PLAYED", side: side, games: [{ 0: g0, 1: g1 }], res: res, kind: j.kind, date: d, court: null, slot: null, reason: "", recAt: Date.now() + i, was: null, audit: (slot.audit || []).concat([{ at: Date.now(), by: me(), what: what }]) };
+          slot.status = "PLAYED"; slot.side = side; slot.date = d; slot.res = res; slot.games = [[g0, g1]];
           r.ok = { a: a, b: b, cat: cat, side: side, sa: sa, sb: sb, pts: [j.pts[0], j.pts[1]], kind: j.kind };
         }
       }
@@ -611,6 +617,22 @@ function impCheck() {
   /* 3. put the live data back exactly as it was: nothing is saved until "Save" */
   Object.keys(backup).forEach(function (id) { var f = FX[id], o = backup[id]; FLDS.forEach(function (k) { if (o[k] === undefined) delete f[k]; else f[k] = o[k]; }); });
   IMP.rows = rows; IMP.plan = { ups: ups, cleared: cleared, n: rows.filter(function (x) { return x.ok; }).length, bad: rows.filter(function (x) { return !x.ok; }).length };
+}
+function reversed() {
+  return fxAll().filter(function (f) {
+    if (f.status !== "PLAYED" || !f.pair || !f.res || !f.games || !f.games[0]) return false;
+    var a = f.pair[0], b = f.pair[1], ra = +f.res[a] || 0, rb = +f.res[b] || 0, g = f.games[0], ga = +g[0], gb = +g[1];
+    if (ra === rb || ga === gb) return false;
+    return (ra > rb) !== (ga > gb);
+  });
+}
+function fixReversed() {
+  var L = reversed(); if (!L.length || !lead()) return;
+  openSheet("Fix " + L.length + " reversed scores?", '<p class="hint">These scores were saved the wrong way round. The points are right; only the score order is wrong, which made the wins and losses wrong. Each one gets turned round:</p>' + L.map(function (f) { var a = f.pair[0], b = f.pair[1], g = f.games[0]; return '<div class="dlg-res"><span>' + tdot(a) + " " + esc(names(f.side[a])) + " " + g[0] + "–" + g[1] + " → <b>" + g[1] + "–" + g[0] + "</b> " + esc(names(f.side[b])) + " " + tdot(b) + "</span></div>"; }).join(""), function () {
+    var b = fs().batch();
+    L.forEach(function (f) { var g = f.games[0]; b.update(fs().doc("dlFx/" + f.id), { games: [{ 0: +g[1], 1: +g[0] }], by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Score turned round: saved as " + g[0] + "–" + g[1] + ", should be " + g[1] + "–" + g[0] + " (points unchanged)" }]) }); });
+    return b.commit().then(function () { return L.length + " scores fixed"; });
+  }, { save: "Fix them", wait: true });
 }
 function impView() {
   css(); WL.start();
