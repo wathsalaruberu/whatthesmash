@@ -17,6 +17,8 @@ function redraw() { try { F.soon(); } catch (e) { render(); } }
 var CAT = WL.cat, CATS = WL.CATS, TEAMS = WL.TEAMS;
 var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function dLabel(d) { if (!d) return ""; var p = d.split("-"); return +p[2] + " " + MON[+p[1] - 1]; }
+function tlg(t) { var u = F.tlogo ? F.tlogo(t) : ""; return u ? '<img class="dlg-tl" src="' + u + '" alt="">' : '<i style="background:' + tdef(t).color + '"></i>'; }
+function tstrip(t) { return ' style="box-shadow:inset 4px 0 0 ' + tdef(t).color + '"'; }
 function tdot(t) { return '<span class="dlg-tn"><i style="background:' + tdef(t).color + '"></i>' + esc(tname(t)) + "</span>"; }
 function pairName(p) { return tname(p[0]) + " v " + tname(p[1]); }
 function splitKey(k) { return String(k || "").split("~"); }
@@ -104,7 +106,42 @@ function css() {
     ".dlg-attp b{color:var(--lime)}",
     ".dlg-gold{color:var(--gold)}",
     ".dlg-link{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);font-weight:800}",
-    ".dlg-link small{display:block;color:var(--sub);font-weight:600;font-size:12px}"
+    ".dlg-link small{display:block;color:var(--sub);font-weight:600;font-size:12px}",
+    ".dlg-tt{table-layout:fixed;font-size:13px}",
+    ".dlg-tt th{white-space:normal;line-height:1.15;padding:4px 3px;vertical-align:bottom}",
+    ".dlg-tt td{padding:9px 3px}",
+    ".dlg-tt td:first-child{padding-left:9px;overflow:hidden;text-overflow:ellipsis}",
+    ".dlg-tt th:first-child{padding-left:9px}",
+    ".dlg-tt .dlg-rk{min-width:14px}",
+    ".dlg-nocard{overflow-x:visible}",
+    "@media (max-width:360px){.dlg-tt{font-size:12px}.dlg-tt th{font-size:9px}.dlg-tt td:first-child{padding-left:8px}}",
+    ".dlg-tl{width:22px;height:22px;object-fit:contain;flex:none}",
+    ".dlg-sx{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.05)}",
+    ".dlg-sx button{padding:8px 4px;border-radius:999px;font-weight:800;font-size:13px;color:var(--sub);background:none;border:0}",
+    ".dlg-sx button.on{color:#0a0a14;background:var(--lime)}",
+    ".dlg-tbl tr.np td{color:var(--dim);font-weight:600}",
+    ".dlg-tbl tr.nph td{color:var(--sub);font-size:10px;letter-spacing:.04em;text-transform:uppercase;font-weight:800;text-align:left;padding-top:14px}",
+    ".dlg-pday{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;background:var(--surface);border:0;color:var(--ink)}",
+    ".dlg-pday .dt{display:flex;flex-direction:column;align-items:center;min-width:42px;font-size:11px;font-weight:800;color:var(--sub);line-height:1.1}",
+    ".dlg-pday .dt b{font-size:20px;color:#fff;font-weight:900}",
+    ".dlg-pday .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}",
+    ".dlg-pday .t b{font-size:15px;font-weight:800}",
+    ".dlg-pday .t small{font-size:12px;color:var(--sub);font-weight:700}",
+    ".dlg-pday .w{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--lime)}",
+    ".dlg-pday .w img{width:18px;height:18px;object-fit:contain}",
+    ".dlg-cats{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}",
+    ".dlg-hero.dlg-brand{flex-direction:row;align-items:center;gap:12px}.dlg-brand img{width:46px;height:46px;object-fit:contain;flex:none}.dlg-brand>span{display:flex;flex-direction:column;gap:4px;min-width:0;color:inherit}.dlg-brand>span>b{color:#fff}",
+    ".dlg-cats>div{background:var(--surface);border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}",
+    ".dlg-cats em{font-style:normal;font-size:12.5px;font-weight:800;color:#ff8aa6}",
+    ".dlg-cats small{font-size:11px;font-weight:900;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:0 9px;margin-bottom:3px}",
+    ".dlg-cats b{font-size:17px;font-weight:900}",
+    ".dlg-cats span{font-size:12px;font-weight:800;color:var(--lime)}",
+    ".dlg-lim{padding:10px 0;border-bottom:1px solid var(--edge,#2a2a48);display:flex;flex-direction:column;gap:6px}",
+    ".dlg-lim>b{font-size:14.5px}",
+    ".dlg-lim .r{display:grid;grid-template-columns:40px 92px 1fr;align-items:center;gap:6px;font-size:12.5px}",
+    ".dlg-lim .c{font-size:11px;font-weight:900;color:var(--c);border:1.5px solid var(--c);border-radius:999px;text-align:center;padding:1px 0}",
+    ".dlg-lim .n{font-weight:900;font-size:15px}.dlg-lim .n small{font-size:11px;color:var(--sub);font-weight:700}",
+    ".dlg-lim .v{color:var(--sub);font-weight:700;font-size:11.5px}"
   ].join("\n");
   var st = document.createElement("style"); st.id = "wlcss"; st.textContent = c; document.head.appendChild(st);
 }
@@ -120,27 +157,29 @@ function kindWord(k) { return { dominant: "Dominant win", standard: "Win", compe
 function names(ids) { return (ids || []).map(pname).join(" & "); }
 
 /* ---------- tables (everyone) ---------- */
-var TTAB = "teams", MOREPUB = false, MOREDESK = false, ATTOPEN = false;
+var SEX = "m", TTAB = "teams", MOREPUB = false, MOREDESK = false, ATTOPEN = false;
 var TABS = [["teams", "Teams"], ["singles", "Singles"], ["doubles", "Doubles"], ["left", "Left"]];
 function tablesBody() {
   var st = WL.standings(), h = "", tab = TTAB;
   h += '<div class="dlg-tabs">' + TABS.map(function (x) { return '<button type="button" class="' + (x[0] === tab ? "on" : "") + '" data-act="wltab" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>";
   if (tab === "teams") {
-  h += '<div class="dlg-sec"><h3>Team table<small>' + played().length + " played</small></h3><div class=\"dlg-card\"><table class=\"dlg-tbl\"><tr><th>Team</th><th>Matches</th><th>Turn-up</th><th>Trivia</th><th>Total</th></tr>" +
-    st.teams.map(function (x, i) { return '<tr class="' + (i === 0 && x.total > 0 ? "top" : "") + '"><td><span class="dlg-rk">' + x.rk + "</span>" + tdot(x.team) + "</td><td>" + x.fxShow + "</td><td>" + x.att + "</td><td>" + WL.fmtN(x.app) + '</td><td class="tot">' + x.totalShow + "</td></tr>"; }).join("") + "</table></div></div>";
+  h += '<div class="dlg-sec"><h3>Team table<small>' + played().length + " played</small></h3><div class=\"dlg-card dlg-nocard\"><table class=\"dlg-tbl dlg-tt\"><colgroup><col style=\"width:40%\"><col style=\"width:18%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:18%\"></colgroup><tr><th>Team</th><th>Match<br>pts</th><th>Turn-<br>up</th><th>Trivia</th><th>Total</th></tr>" +
+    st.teams.map(function (x, i) { return '<tr class="' + (i === 0 && x.total > 0 ? "top" : "") + '"><td' + tstrip(x.team) + '><span class="dlg-rk">' + x.rk + "</span><b>" + esc(tname(x.team)) + "</b></td><td>" + x.fxShow + "</td><td>" + x.att + "</td><td>" + WL.fmtN(x.app) + '</td><td class="tot">' + x.totalShow + "</td></tr>"; }).join("") + "</table></div></div>";
   h += '<span class="dlg-note">Total = match points + turn-up points + trivia points. Points are exact: 4.125 means 4⅛.</span>';
   var pl = played(), n = MOREPUB ? pl.length : 5;
   if (pl.length) h += '<div class="dlg-sec"><h3>Latest results<small>' + pl.length + ' played</small></h3><div class="dlg-card">' + pl.slice(0, n).map(function (f) { return resRow(f, false); }).join("") + (pl.length > 5 ? '<button type="button" class="dlg-more" data-act="wlmore" data-v="pub">' + (MOREPUB ? "Show fewer" : "Show all " + pl.length) + "</button>" : "") + "</div></div>";
   }
   function race(list, title, empty) {
-    var rows = list.filter(function (x) { return x.mp > 0; });
-    return '<div class="dlg-sec"><h3>' + title + "<small>Singles played only</small></h3><div class=\"dlg-card\">" + (rows.length ? '<table class="dlg-tbl"><tr><th>Player</th><th>Played</th><th>Won</th><th>Points</th></tr>' + rows.map(function (x, i) { return '<tr class="' + (i === 0 ? "top" : "") + '"><td><span class="dlg-rk">' + x.rk + '</span><span class="dlg-pl">' + av(x.id) + esc(pname(x.id)) + '</span></td><td>' + x.mp + "</td><td>" + x.w + '</td><td class="tot">' + x.show + "</td></tr>"; }).join("") + "</table>" : '<span class="dlg-note">' + empty + "</span>") + "</div></div>";
+    var rows = list.filter(function (x) { return x.mp > 0; }), rest = list.filter(function (x) { return !x.mp; }).sort(function (a, b) { return a.team < b.team ? -1 : a.team > b.team ? 1 : pname(a.id).localeCompare(pname(b.id)); });
+    var row = function (x, i, np) { return '<tr class="' + (np ? "np" : i === 0 ? "top" : "") + '"><td' + tstrip(x.team) + '><span class="dlg-rk">' + (np ? "" : x.rk) + '</span><span class="dlg-pl">' + av(x.id) + esc(pname(x.id)) + '</span></td><td>' + (np ? "–" : x.mp) + "</td><td>" + (np ? "–" : x.w) + '</td><td class="tot">' + (np ? "–" : x.show) + "</td></tr>"; };
+    return '<div class="dlg-sec"><h3>' + title + "<small>Singles played only</small></h3><div class=\"dlg-card dlg-nocard\">" + (rows.length || rest.length ? '<table class="dlg-tbl dlg-tt"><colgroup><col style="width:52%"><col style="width:15%"><col style="width:13%"><col style="width:20%"></colgroup><tr><th>Player</th><th>Played</th><th>Won</th><th>Points</th></tr>' + (rows.length ? "" : '<tr class="nph"><td colspan="4">' + empty + "</td></tr>") + rows.map(function (x, i) { return row(x, i, false); }).join("") + (rest.length ? '<tr class="nph"><td colspan="4">Not played yet · ' + rest.length + "</td></tr>" + rest.map(function (x, i) { return row(x, i, true); }).join("") : "") + "</table>" : '<span class="dlg-note">' + empty + "</span>") + "</div></div>";
   }
+  if (tab === "teams") h += triviaWeeks();
   if (tab === "singles") {
-  h += race(st.ms, "Men's Singles race", "No men's singles played yet.");
-  h += race(st.ws, "Women's Singles race", "No women's singles played yet.");
+  h += '<div class="dlg-sx"><button type="button" class="' + (SEX === "m" ? "on" : "") + '" data-act="wlsex" data-v="m">Men</button><button type="button" class="' + (SEX === "f" ? "on" : "") + '" data-act="wlsex" data-v="f">Women</button></div>';
+  h += SEX === "f" ? race(st.ws, "Women's Singles race", "No women's singles played yet.") : race(st.ms, "Men's Singles race", "No men's singles played yet.");
   }
-  function tt(list, title) { return '<div class="dlg-sec"><h3>' + title + "<small>Team totals</small></h3><div class=\"dlg-card\"><table class=\"dlg-tbl\"><tr><th>Team</th><th>Points</th></tr>" + list.map(function (x, i) { return '<tr class="' + (i === 0 && x.e > 0 ? "top" : "") + '"><td><span class="dlg-rk">' + x.rk + "</span>" + tdot(x.team) + '</td><td class="tot">' + x.show + "</td></tr>"; }).join("") + "</table></div></div>"; }
+  function tt(list, title) { return '<div class="dlg-sec"><h3>' + title + "<small>Team totals</small></h3><div class=\"dlg-card\"><table class=\"dlg-tbl\"><tr><th>Team</th><th>Points</th></tr>" + list.map(function (x, i) { return '<tr class="' + (i === 0 && x.e > 0 ? "top" : "") + '"><td><span class="dlg-rk">' + x.rk + '</span><span class="dlg-tn">' + tlg(x.team) + esc(tname(x.team)) + '</span></td><td class="tot">' + x.show + "</td></tr>"; }).join("") + "</table></div></div>"; }
   if (tab === "doubles") {
   h += tt(st.md, "Men's Doubles");
   h += tt(st.xd, "Mixed Doubles");
@@ -149,9 +188,9 @@ function tablesBody() {
     st.left.map(function (x) { return "<tr><td>" + esc(tname(x.pair[0])) + " v " + esc(tname(x.pair[1])) + "</td>" + CATS.map(function (c) { return '<td class="' + (x[c] ? "" : "z") + '">' + x[c] + "</td>"; }).join("") + "<td><b>" + x.all + "</b></td></tr>"; }).join("") + "</table></div></div>";
   return h;
 }
-function resRow(f, edit) {
-  var a = f.pair[0], b = f.pair[1], g = f.games && f.games[0] || [0, 0];
-  return '<div class="dlg-res"><div class="l1"><span>' + esc(CAT[f.cat].n) + " · " + esc(dLabel(f.date)) + "</span><span>" + esc(kindWord(f.kind)) + "</span></div>" +
+function resRow(f, edit, me) {
+  var a = f.pair[0], b = f.pair[1], g = f.games && f.games[0] || [0, 0], mt = me ? sideTeam(f, me) : "", mw = mt && wonBy(f, mt), wl = !mt ? esc(kindWord(f.kind)) : mw ? '<b style="color:var(--lime)">' + (f.kind === "dominant" ? "Dominant win" : "Won") + "</b>" : '<b style="color:#ff8aa6">' + (f.kind === "competitive" ? "Competitive loss" : f.kind === "close" ? "Close loss" : "Lost") + "</b>";
+  return '<div class="dlg-res"><div class="l1"><span>' + esc(CAT[f.cat].n) + " · " + esc(dLabel(f.date)) + "</span><span>" + wl + "</span></div>" +
     '<div class="l2"><span>' + tdot(a) + "<br><small>" + esc(names(f.side[a])) + '</small></span><span class="sc">' + g[0] + "–" + g[1] + '</span><span class="r">' + tdot(b) + "<br><small>" + esc(names(f.side[b])) + "</small></span></div>" +
     '<div class="l1"><span class="pt">+' + WL.fmt(f.res[a] || 0) + "</span><span class=\"pt\">+" + WL.fmt(f.res[b] || 0) + "</span></div>" +
     (edit ? '<div class="acts"><button type="button" class="btn sm ghost" data-act="wledit" data-v="' + esc(f.id) + '">Edit</button><button type="button" class="btn sm ghost" style="color:#ff8aa6" data-act="wlundo" data-v="' + esc(f.id) + '">Undo</button></div>' : "") + "</div>";
@@ -177,7 +216,7 @@ function deskCard() {
   css(); WL.start();
   var n = fxAll().length, p = played().length;
   var sub = !WL.ready() ? "Loading…" : !n ? "Set up the 162 December fixtures first" : p + " of " + n + " matches recorded";
-  return '<div class="set ladm"><div class="h">December League<span>Club Lead</span></div><button type="button" class="r" data-act="wlgo" data-v="desk"><span><span style="color:var(--lime)">Results desk</span><small>' + esc(sub) + '</small></span><b>›</b></button><button type="button" class="r" data-act="wlgo" data-v="courts"><span><span style="color:var(--lime)">Court board</span><small>Match day: every court side by side</small></span><b>›</b></button><button type="button" class="r" data-act="wlgo" data-v="tables"><span><span>League tables</span><small>What everyone sees</small></span><b>›</b></button></div>';
+  return '<div class="set ladm"><div class="h">December League<span>Club Lead</span></div><button type="button" class="r" data-act="wlgo" data-v="desk"><span><span style="color:var(--lime)">Results desk</span><small>' + esc(sub) + '</small></span><b>›</b></button><button type="button" class="r" data-act="wlgo" data-v="courts"><span><span style="color:var(--lime)">Today\'s matches</span><small>Match day: attendance, today\'s list and scores</small></span><b>›</b></button><button type="button" class="r" data-act="wlgo" data-v="tables"><span><span>League tables</span><small>What everyone sees</small></span><b>›</b></button></div>';
 }
 
 function deskView() {
@@ -188,7 +227,7 @@ function deskView() {
   if (!fxAll().length) {
     return h + '<div class="dlg-hero"><b>Set up December</b><span>Creates the 162 match slots for the month (27 for each pair of teams: 12 men\'s singles, 3 women\'s singles, 8 men\'s doubles, 4 mixed doubles) and the four Sundays. You only do this once.</span></div><button type="button" class="btn" data-act="wlmake">Create December fixtures</button></div>';
   }
-  h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="courts"><span>Court board<small>Every court side by side · scores, walkovers, changes</small></span><b>›</b></button>';
+  h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="tracker"><span>Today\'s matches<small>Match day: attendance, today\'s list, scores, swaps, walkovers</small></span><b>›</b></button>';
   var rv = reversed().length;
   if (rv) h += '<button type="button" class="btn" data-act="wlfixrev">Fix ' + rv + " reversed scores</button>";
   h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="paste"><span>Paste results<small>Save a whole day of results at once</small></span><b>›</b></button>';
@@ -350,10 +389,132 @@ function makeFixtures() {
 function dayCard(date) {
   css(); WL.start();
   if (!WL.ready()) return "";
+  if (tkList(date).length) return tkBody(date, false) + (lead() ? '<button type="button" class="dlg-link" data-act="wlgo" data-v="tracker" style="margin-top:12px"><span>Full screen<small>For a tablet held sideways</small></span><b>›</b></button>' : "");
+  if (lead() && today() === date) return '<div class="dlg-sec"><h3>Match day<small>' + esc(dLabel(date)) + '</small></h3><button type="button" class="btn big" data-act="wlgo" data-v="tracker">Open today\'s matches</button></div>';
   var pl = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === date; }), st = WL.standings();
   return '<div class="dlg-sec"><h3>December League<small>' + esc(dLabel(date)) + " · " + pl.length + " played</small></h3>" + (pl.length ? '<div class="dlg-card">' + pl.map(function (f) { return resRow(f, false); }).join("") + "</div>" : "") +
     '<button type="button" class="dlg-link" data-act="wlgo" data-v="tables"><span>League tables<small>' + esc(st.teams[0] && st.teams[0].total > 0 ? "Leaders: " + tname(st.teams[0].team) + " " + st.teams[0].totalShow : "No points yet") + "</small></span><b>›</b></button></div>";
 }
+
+/* trivia and app games by weekend, from frozen weekends only. No projections. */
+var TWK = ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25"];
+function triviaWeeks() {
+  var SC = WL.state.SC || {}, done = TWK.filter(function (w) { var d = SC[w]; return d && d.final && d.teams; }), left = TWK.length - done.length;
+  var v = function (w, t) { var x = SC[w].teams[t]; return typeof x === "number" ? x : x && typeof x.tot === "number" ? x.tot : 0; };
+  var rows = TEAMS.slice().sort(function (a, b) { var sa = 0, sb = 0; done.forEach(function (w) { sa += v(w, a); sb += v(w, b); }); return sb - sa; });
+  var h = '<div class="dlg-sec"><h3>Trivia by weekend<small>Up to 32 a weekend</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:32%">' + TWK.map(function () { return '<col style="width:13%">'; }).join("") + '<col style="width:16%"></colgroup><tr><th>Team</th>' + TWK.map(function (w, i) { return "<th>W" + (i + 1) + "</th>"; }).join("") + "<th>Total</th></tr>" +
+    rows.map(function (t) { var tot = 0; return "<tr><td" + tstrip(t) + "><b>" + esc(tname(t)) + "</b></td>" + TWK.map(function (w) { if (done.indexOf(w) < 0) return '<td class="z">–</td>'; var x = v(w, t); tot += x; return "<td>" + WL.fmtN(x) + "</td>"; }).join("") + '<td class="tot">' + WL.fmtN(Math.min(128, tot)) + "</td></tr>"; }).join("") + "</table></div>";
+  h += '<span class="dlg-note">Trivia still to play: up to 32 points a weekend, ' + left + (left === 1 ? " weekend" : " weekends") + " left." + (done.length ? "" : " Each weekend shows here once its scores are approved.") + "</span></div>";
+  return h;
+}
+function dayTopCount(t) { var n = 0; WL.sundays().forEach(function (d) { if (!fxAll().some(function (f) { return f.status === "PLAYED" && f.date === d; })) return; var top = dayTeams(d); if (top[0] && top[0].team === t && top[0].tot > (top[1] ? top[1].tot : -1)) n++; }); return n; }
+
+/* ---------- December days already played (Play tab) and the day report ---------- */
+function dayTeams(date) {
+  var pl = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === date; }), o = {};
+  TEAMS.forEach(function (t) { o[t] = { team: t, fx: 0, n: 0, w: 0, l: 0, att: WL.attendancePts(date, t) }; });
+  pl.forEach(function (f) { f.pair.forEach(function (t, i) { if (!o[t]) return; o[t].fx += +(f.res && f.res[t]) || 0; o[t].n++; var g = f.games && f.games[0]; if (g && (i === 0 ? g[0] > g[1] : g[1] > g[0])) o[t].w++; else o[t].l++; }); });
+  return TEAMS.map(function (t) { var x = o[t]; x.tot = x.fx / 8 + x.att; return x; }).sort(function (a, b) { return b.tot - a.tot || b.fx - a.fx; });
+}
+/* Player of the Day: most wins that day, then the biggest points margin (points won minus points lost, all matches). Still level: joint. */
+function potd(date) {
+  var o = {};
+  fxAll().forEach(function (f) {
+    if (f.status !== "PLAYED" || f.date !== date) return; var g = f.games && f.games[0]; if (!g) return;
+    f.pair.forEach(function (t, i) { var my = i === 0 ? g[0] : g[1], op = i === 0 ? g[1] : g[0]; (f.side[t] || []).forEach(function (p) { var z = o[p] = o[p] || { id: p, team: t, n: 0, w: 0, mg: 0 }; z.n++; if (my > op) z.w++; z.mg += my - op; }); });
+  });
+  var L = Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.w - a.w || b.mg - a.mg; });
+  if (!L.length || !L[0].w) return [];
+  return L.filter(function (z) { return z.w === L[0].w && z.mg === L[0].mg; });
+}
+function potdLine(date) { var P = potd(date); return P.length ? (P.length > 1 ? "Joint Players of the Day: " : "Player of the Day: ") + P.map(function (z) { return pname(z.id); }).join(" & ") : ""; }
+function pastDays() {
+  css(); WL.start();
+  if (!WL.ready()) return "";
+  var t = today(), su = WL.sundays().filter(function (d) { return d < t || fxAll().some(function (f) { return f.status === "PLAYED" && f.date === d; }); });
+  su = su.filter(function (d) { return fxAll().some(function (f) { return f.status === "PLAYED" && f.date === d; }); }).reverse();
+  if (!su.length) return "";
+  return '<div class="dlg"><div class="dlg-sec"><h3>Previous days<small>This season</small></h3>' + su.map(function (d) {
+    var all = WL.sundays(), n = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === d; }).length, top = dayTeams(d)[0], p = d.split("-");
+    return '<button type="button" class="dlg-pday" data-act="dayview" data-v="' + d + '"><span class="dt">Sun<b>' + (+p[2]) + "</b>" + MON[+p[1] - 1] + '</span><span class="t"><b>Day ' + (all.indexOf(d) + 1) + "</b><small>" + n + (n === 1 ? " match" : " matches") + " played</small>" + (potdLine(d) ? '<small style="color:var(--gold)">' + esc(potdLine(d)) + "</small>" : "") + (top && top.tot > 0 ? '<span class="w">' + (F.tlogo ? '<img src="' + F.tlogo(top.team) + '" alt="">' : "") + esc(tname(top.team)) + " top team · " + WL.fmtN(top.tot) + " pts</span>" : "") + '</span><b>›</b></button>';
+  }).join("") + "</div></div>";
+}
+function dayReport(date) {
+  css(); WL.start();
+  var h = '<div class="dlg">';
+  if (!WL.ready()) return h + loading() + "</div>";
+  var all = WL.sundays(), pl = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === date; }).sort(function (a, b) { return (a.recAt || 0) - (b.recAt || 0) || (a.id < b.id ? -1 : 1); }), p = date.split("-");
+  h += '<div class="dlg-hero"><b>Day ' + (all.indexOf(date) + 1) + " · Sunday " + (+p[2]) + " " + MON[+p[1] - 1] + "</b><span>December League · " + pl.length + (pl.length === 1 ? " match" : " matches") + " played</span></div>";
+  var pd = potd(date);
+  if (pd.length) h += '<div class="dlg-sec"><h3>' + (pd.length > 1 ? "Joint Players of the Day" : "Player of the Day") + '<small>Most wins, then points margin</small></h3>' + pd.map(function (z) { return '<div class="dlg-pday" style="cursor:default"><span class="dlg-pl">' + av(z.id) + "</span><span class=\"t\"><b>" + esc(pname(z.id)) + "</b><small>" + esc(tname(z.team)) + " · won " + z.w + " of " + z.n + " · margin " + (z.mg > 0 ? "+" : "") + z.mg + " points</small></span></div>"; }).join("") + "</div>";
+  var dt = dayTeams(date);
+  h += '<div class="dlg-sec"><h3>Points on the day<small>Match + turn-up</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:40%"><col style="width:15%"><col style="width:15%"><col style="width:13%"><col style="width:17%"></colgroup><tr><th>Team</th><th>W–L</th><th>Match<br>pts</th><th>Turn-<br>up</th><th>Total</th></tr>' +
+    dt.map(function (x, i) { return '<tr class="' + (i === 0 && x.tot > 0 ? "top" : "") + '"><td' + tstrip(x.team) + "><b>" + esc(tname(x.team)) + "</b></td><td>" + x.w + "–" + x.l + "</td><td>" + WL.fmt(x.fx) + "</td><td>" + x.att + '</td><td class="tot">' + WL.fmtN(x.tot) + "</td></tr>"; }).join("") + "</table></div></div>";
+  h += '<div class="dlg-sec"><h3>All matches<small>' + pl.length + "</small></h3>" + (pl.length ? '<div class="dlg-card">' + pl.map(function (f) { return resRow(f, false); }).join("") + "</div>" : '<span class="dlg-note">No matches recorded for this day.</span>') + "</div>";
+  return h + "</div>";
+}
+
+/* ---------- December profile and team page sections ---------- */
+var CATCOL = { ms: "#ff4d7d", ws: "#22d3ee", md: "#a970ff", xd: "#f4c542" };
+function teamOfP(pid) { var sq = WL.squads(), f = ""; TEAMS.forEach(function (t) { if (sq[t].indexOf(pid) >= 0) f = t; }); return f; }
+function sideTeam(f, pid) { var k = ""; Object.keys(f.side || {}).forEach(function (t) { if ((f.side[t] || []).indexOf(pid) >= 0) k = t; }); return k; }
+function wonBy(f, t) { var g = f.games && f.games[0], i = f.pair.indexOf(t); return !!g && (i === 0 ? g[0] > g[1] : g[1] > g[0]); }
+function byNewest(a, b) { return (b.date || "") < (a.date || "") ? -1 : (b.date || "") > (a.date || "") ? 1 : (b.recAt || 0) - (a.recAt || 0); }
+function playerBody(pid) {
+  css(); WL.start();
+  var h = '<div class="dlg" style="margin-top:12px">';
+  if (!WL.ready()) return h + loading() + "</div>";
+  var t = teamOfP(pid), g = WL.gender(pid), cats = g === "f" ? ["ws", "xd"] : ["ms", "md", "xd"], k = {};
+  cats.forEach(function (c) { k[c] = { n: 0, w: 0, e: 0 }; });
+  var mine = fxAll().filter(function (f) { return f.status === "PLAYED" && sideTeam(f, pid); }).sort(byNewest);
+  mine.forEach(function (f) { var tm = sideTeam(f, pid), z = k[f.cat] = k[f.cat] || { n: 0, w: 0, e: 0 }; z.n++; if (wonBy(f, tm)) z.w++; z.e += +(f.res && f.res[tm]) || 0; });
+  var tot = 0, won = 0; Object.keys(k).forEach(function (c) { tot += k[c].e; won += k[c].w; });
+  h += '<div class="dlg-hero dlg-brand">' + (t && F.tlogo && F.tlogo(t) ? '<img src="' + F.tlogo(t) + '" alt="">' : "") + '<span><b>December League</b><span>' + (t ? esc(tname(t)) + " · " : "Not in a December squad · ") + mine.length + (mine.length === 1 ? " match" : " matches") + " · won " + won + " · " + WL.fmt(tot) + " pts for the team</span></span></div>";
+  h += '<div class="dlg-cats" style="--n:' + cats.length + '">' + cats.map(function (c) { var z = k[c]; return '<div style="--c:' + CATCOL[c] + '"><small>' + c.toUpperCase() + "</small><b>Won " + z.w + "</b><em>Lost " + (z.n - z.w) + "</em><span>+" + WL.fmt(z.e) + " pts</span></div>"; }).join("") + "</div>";
+  var st = WL.standings(), race = g === "f" ? st.ws : st.ms, me = race.filter(function (x) { return x.id === pid; })[0];
+  if (me && me.mp) h += '<span class="dlg-note">' + (g === "f" ? "Women's" : "Men's") + " Singles race: " + me.rk + (me.rk === 1 ? "st" : me.rk === 2 ? "nd" : me.rk === 3 ? "rd" : "th") + " · " + me.show + " pts from " + me.mp + " played</span>";
+  h += '<div class="dlg-sec"><h3>December matches<small>' + mine.length + "</small></h3>" + (mine.length ? '<div class="dlg-card">' + mine.map(function (f) { return resRow(f, false, pid); }).join("") + "</div>" : '<span class="dlg-note">No December matches yet.</span>') + "</div>";
+  return h + "</div>";
+}
+function teamBody(t) {
+  css(); WL.start();
+  var h = '<div class="dlg" style="margin:6px 0 14px">';
+  if (!WL.ready()) return h + loading() + "</div>";
+  var st = WL.standings(), x = st.byTeam[t]; if (!x) return "";
+  h += '<div class="dlg-hero dlg-brand" style="margin-bottom:12px">' + (F.tlogo && F.tlogo(t) ? '<img src="' + F.tlogo(t) + '" alt="">' : "") + "<span><b>December League · " + esc(tname(t)) + "</b><span>" + WL.fmtN(x.total) + " points · " + (st.teams.filter(function (y) { return y.team === t; })[0] || {}).rk + (function (r) { return r === 1 ? "st" : r === 2 ? "nd" : r === 3 ? "rd" : "th"; })((st.teams.filter(function (y) { return y.team === t; })[0] || {}).rk) + " of " + st.teams.length + "</span></span></div>";
+  h += '<div class="dlg-sec"><h3>Points by match type<small>' + WL.fmtN(x.total) + " total</small></h3>";
+  var tw = {}; CATS.forEach(function (c) { tw[c] = { w: 0, l: 0 }; }); played().forEach(function (f) { if (f.pair.indexOf(t) < 0) return; if (wonBy(f, t)) tw[f.cat].w++; else tw[f.cat].l++; });
+  h += '<div class="dlg-cats" style="--n:4">' + CATS.map(function (c) { return '<div style="--c:' + CATCOL[c] + '"><small>' + c.toUpperCase() + "</small><b>Won " + tw[c].w + "</b><em>Lost " + tw[c].l + "</em><span>+" + WL.fmt(x.k[c]) + " pts</span></div>"; }).join("") + "</div>";
+  h += '<span class="dlg-note">Plus ' + x.att + " turn-up points and " + WL.fmtN(x.app) + " trivia points.</span></div>";
+  var sq = WL.squads()[t] || [], pl = {};
+  sq.forEach(function (id) { pl[id] = { id: id, n: 0, w: 0, e: 0 }; });
+  fxAll().forEach(function (f) { if (f.status !== "PLAYED" || f.pair.indexOf(t) < 0) return; (f.side[t] || []).forEach(function (id) { var z = pl[id] = pl[id] || { id: id, n: 0, w: 0, e: 0 }; z.n++; if (wonBy(f, t)) z.w++; z.e += +(f.res && f.res[t]) || 0; }); });
+  var rows = Object.keys(pl).map(function (id) { return pl[id]; }).sort(function (a, b) { return b.e - a.e || b.w - a.w || pname(a.id).localeCompare(pname(b.id)); });
+  h += '<div class="dlg-sec"><h3>Players<small>December</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:52%"><col style="width:15%"><col style="width:13%"><col style="width:20%"></colgroup><tr><th>Player</th><th>Played</th><th>W–L</th><th>Points</th></tr>' +
+    rows.map(function (z) { return '<tr class="' + (z.n ? "" : "np") + '"><td><span class="dlg-pl">' + av(z.id) + esc(pname(z.id)) + "</span></td><td>" + (z.n || "–") + "</td><td>" + (z.n ? z.w + "–" + (z.n - z.w) : "–") + '</td><td class="tot">' + (z.n ? WL.fmt(z.e) : "–") + "</td></tr>"; }).join("") + "</table></div></div>";
+  h += '<button type="button" class="dlg-link" data-act="wllimits" data-v="' + t + '"><span>Limits left<small>How many matches each player can still play, by type and by team</small></span><b>›</b></button>';
+  var lf = st.left.filter(function (y) { return y.pair.indexOf(t) >= 0; });
+  h += '<div class="dlg-sec"><h3>Matches left<small>' + lf.reduce(function (a, y) { return a + y.all; }, 0) + "</small></h3><div class=\"dlg-card dlg-nocard\"><table class=\"dlg-tbl dlg-tt\"><colgroup><col style=\"width:36%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:16%\"></colgroup><tr><th>Against</th><th>MS</th><th>WS</th><th>MD</th><th>XD</th><th>All</th></tr>" +
+    lf.map(function (y) { var o = y.pair[0] === t ? y.pair[1] : y.pair[0]; return "<tr><td" + tstrip(o) + "><b>" + esc(tname(o)) + "</b></td>" + CATS.map(function (c) { return '<td class="' + (y[c] ? "" : "z") + '">' + y[c] + "</td>"; }).join("") + "<td><b>" + y.all + "</b></td></tr>"; }).join("") + "</table></div></div>";
+  var rs = played().filter(function (f) { return f.pair.indexOf(t) >= 0; }).sort(byNewest);
+  if (rs.length) h += '<div class="dlg-sec"><h3>Latest results<small>' + rs.length + ' played</small></h3><div class="dlg-card">' + rs.slice(0, 5).map(function (f) { return resRow(f, false); }).join("") + "</div></div>";
+  return h + "</div>";
+}
+
+/* ---------- limits left (what each player can still play this month) ---------- */
+function limitsHtml(t) {
+  css(); WL.start(); if (!WL.ready()) return loading();
+  var u = WL.usage(), sq = (WL.squads()[t] || []).slice().sort(function (a, b) { return (WL.gender(a) === "f") - (WL.gender(b) === "f") || pname(a).localeCompare(pname(b)); }), opps = TEAMS.filter(function (x) { return x !== t; });
+  return '<p class="hint">Counts played matches and matches already on a Sunday\'s list. The app checks these limits on every score and every list.</p>' + sq.map(function (p) {
+    var g = WL.gender(p), cats = g === "f" ? ["ws", "xd"] : ["ms", "md", "xd"];
+    return '<div class="dlg-lim"><b>' + esc(pname(p)) + "</b>" + cats.map(function (c) {
+      var cp = WL.capOf(c, p); if (!cp) return ""; var x = u[p] && u[p][c] || { n: 0, vs: {} }, lf = Math.max(0, cp.all - x.n);
+      var by = cp.vs ? opps.map(function (o) { return esc(tname(o)) + " " + Math.max(0, Math.min(lf, cp.vs - (x.vs[o] || 0))); }).join(" · ") : "any team";
+      return '<div class="r"><span class="c" style="--c:' + CATCOL[c] + '">' + c.toUpperCase() + '</span><span class="n">' + lf + '<small> of ' + cp.all + ' left</small></span><span class="v">' + by + "</span></div>";
+    }).join("") + "</div>";
+  }).join("");
+}
+function limitsSheet(t) { openSheet("Limits left · " + tname(t), limitsHtml(t), null, { save: "Close" }); }
 
 /* ---------- actions ---------- */
 ACT.wlgo = function (v) { if (A.S.view === "league") { A.S.vid = v; render(); window.scrollTo(0, 0); } else go("league", v); };
@@ -363,7 +524,8 @@ ACT.wlatt = function (v) { var d = attDraft(ATTDATE || defSunday()); if (d[v]) d
 ACT.wlattsave = function () { saveAtt(); };
 ACT.wlattopen = function () { ATTOPEN = true; render(); };
 ACT.wlattclose = function () { ATTOPEN = false; render(); };
-ACT.wltab = function (v) { TTAB = v; MOREPUB = false; render(); };
+ACT.wltab = function (v) { var p = String(v || "").split("|"); TTAB = p[0]; if (p[1]) SEX = p[1]; MOREPUB = false; render(); };
+ACT.wlsex = function (v) { SEX = v === "f" ? "f" : "m"; render(); };
 ACT.wlmore = function (v) { if (v === "pub") MOREPUB = !MOREPUB; else MOREDESK = !MOREDESK; render(); };
 ACT.wlpair = function (v) { readScores(); if (REC.pair !== v) { REC.pair = v; REC.side = {}; REC.err = []; } render(); };
 ACT.wlcat = function (v) { readScores(); if (REC.cat !== v && CAT[v]) { REC.cat = v; REC.side = {}; REC.err = []; } render(); };
@@ -474,7 +636,7 @@ function cbSave(id) {
 function schedule(f, side, d, court, slot, what) {
   var probs = WL.check({ id: f.id, pair: f.pair, cat: f.cat }, side);
   if (probs.length) return probs[0];
-  return fxUp(f, { status: "SCHEDULED", side: side, date: d, court: court, slot: slot }, what).then(function () { return "Added to court " + court; });
+  return fxUp(f, { status: "SCHEDULED", side: side, date: d, court: court, slot: slot }, what).then(function () { return court ? "Added to court " + court : "Saved"; });
 }
 function pickSide(t, cat, sel) { return '<div class="dlg-side"><div class="dlg-attp">' + tdot(t) + '<span>choose ' + CAT[cat].size + "</span></div>" + checksBox("p_" + t, pickable(t, cat).map(function (id) { return { v: id, l: pname(id) }; }), sel || []) + "</div>"; }
 function checksBox(name, opts, sel) { return '<div class="dlg-chips">' + opts.map(function (o) { return '<label class="dlg-chip cb-ck"><input type="checkbox" name="' + name + '" value="' + esc(o.v) + '"' + (sel.indexOf(o.v) >= 0 ? " checked" : "") + "> " + esc(o.l) + "</label>"; }).join("") + "</div>"; }
@@ -526,9 +688,9 @@ function woUndo(id) {
 }
 function dropSheet(id) {
   var f = WL.state.FX[id]; if (!f || f.status !== "SCHEDULED") return;
-  openSheet("Not played today?", '<p class="hint">' + esc(CAT[f.cat].n) + ": " + esc(names(f.side[f.pair[0]])) + " v " + esc(names(f.side[f.pair[1]])) + ". It comes off the court and goes back to the month's list of matches still to play. No points change.</p>", function () {
-    return fxUp(f, { status: "PENDING", side: {}, date: null, court: null, slot: null }, "Taken off court " + f.court + " (not played)").then(function () { return "Back on the to-play list"; });
-  }, { save: "Take it off the court", wait: true });
+  openSheet("Move to a later Sunday?", '<p class="hint">' + esc(CAT[f.cat].n) + ": " + esc(names(f.side[f.pair[0]])) + " v " + esc(names(f.side[f.pair[1]])) + ". It comes off today's list and goes back to the month's matches still to play. No points change.</p>", function () {
+    return fxUp(f, { status: "PENDING", side: {}, date: null, court: null, slot: null }, "Not played on " + dLabel(f.date) + ": back on the month's list").then(function () { return "Moved to a later Sunday"; });
+  }, { save: "Move it", wait: true });
 }
 function fillFromPlan() {
   var d = cbDate(); if (WL.slDate() !== d) return toast("The match plan is only for today.");
@@ -561,6 +723,266 @@ function clearUnplayed() {
     return b.commit().then(function () { return L.length + " matches taken off the courts"; });
   }, { save: "Clear them", wait: true });
 }
+
+/* ---------- Match tracker (match day): one numbered list, no courts. The Club Lead scores; everyone can watch ---------- */
+var TK = { date: "", filter: "all", busy: false, att: false };
+var TKCOL = { ms: "#b6f23a", ws: "#ff6fa5", md: "#22d3ee", xd: "#f4c542" };
+function tkCss() {
+  if ($("tkcss")) return;
+  var c = [
+    ".tk-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}",
+    ".tk-hero{border-radius:22px;padding:16px 16px 14px;background:linear-gradient(120deg,rgba(255,23,79,.28),rgba(20,12,40,.2) 55%,rgba(192,44,255,.3)),var(--surface);display:flex;flex-direction:column;gap:4px}",
+    ".tk-hero .tk-live{color:#ff4d7d;font-size:11px;font-weight:900}",
+    ".tk-live{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,23,79,.18);color:#ff4d7d;font-size:11px;font-weight:900;letter-spacing:.12em}",
+    ".tk-live i{width:8px;height:8px;border-radius:50%;background:#ff174f;box-shadow:0 0 0 0 rgba(255,23,79,.7);animation:tkpulse 1.6s infinite}",
+    "@keyframes tkpulse{0%{box-shadow:0 0 0 0 rgba(255,23,79,.7)}70%{box-shadow:0 0 0 8px rgba(255,23,79,0)}100%{box-shadow:0 0 0 0 rgba(255,23,79,0)}}",
+    "@media (prefers-reduced-motion:reduce){.tk-live i{animation:none}}",
+    ".tk-hero small{font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--lime);text-transform:uppercase}",
+    ".tk-hero b{font-size:28px;font-weight:900;font-style:italic;letter-spacing:-.02em;line-height:1.05}",
+    ".tk-hero span{font-size:13px;color:var(--sub);font-weight:600}",
+    ".tk-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}",
+    ".tk-tile{background:var(--surface);border-radius:14px;padding:9px 6px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0}",
+    ".tk-tile .h{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}.tk-tile img{width:24px;height:24px;object-fit:contain;flex:none}.tk-tile .h small{display:none}",
+    "@media (min-width:600px){.tk-tile .h small{display:block}}",
+    ".tk-tile b{font-size:clamp(15px,5vw,22px);font-weight:900;line-height:1.1;white-space:nowrap;letter-spacing:-.02em}",
+    ".tk-tile small{font-size:10.5px;font-weight:800;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".tk-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
+    ".tk-bar button{padding:8px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.06);color:var(--sub);font-weight:800;font-size:13.5px}",
+    ".tk-bar button.on{color:#fff;background:linear-gradient(135deg,#ff174f,#c02cff)}",
+    ".tk-bar .r{margin-left:auto;font-size:12px;color:var(--sub);font-weight:700}",
+    ".tk-list{display:grid;grid-template-columns:1fr;gap:8px}",
+    ".tk-m{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:10px 12px;color:var(--ink);font:inherit}",
+    ".tk-m.done{opacity:.86}",
+    ".tk-m.ro{cursor:default}",
+    ".tk-top{display:flex;align-items:center;gap:8px;min-width:0}",
+    ".tk-n{min-width:20px;font-weight:900;color:var(--sub);font-size:14px}",
+    ".tk-n.ok{color:var(--lime)}",
+    ".tk-b{padding:1px 8px;border-radius:999px;border:1.5px solid var(--cc);color:var(--cc);font-size:11px;font-weight:900}",
+    ".tk-cn{font-size:12.5px;font-weight:700;color:var(--sub);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".tk-st{font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--sub);white-space:nowrap}",
+    ".tk-st.ok{background:var(--lime);color:#0a0a14}",
+    ".tk-st.wo{background:var(--gold);color:#0a0a14}",
+    ".tk-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}",
+    ".tk-sd{display:flex;flex-direction:column;gap:1px;min-width:0;padding-left:9px;border-left:3px solid var(--tc)}",
+    ".tk-sd.r{padding-left:0;padding-right:9px;border-left:0;border-right:3px solid var(--tc);text-align:right}",
+    ".tk-sd b{font-size:15px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}",
+    ".tk-sd small{font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--tc)}",
+    ".tk-sd i{font-style:normal;font-size:11.5px;font-weight:800;color:var(--lime)}",
+    ".tk-v{font-size:16px;font-weight:900;color:var(--sub);text-align:center;white-space:nowrap}",
+    ".tk-v.sc{color:#fff;font-size:18px}",
+    ".tk-warn{font-size:12px;font-weight:700;color:#ffc2cf;background:rgba(255,90,122,.1);border-radius:10px;padding:5px 9px}",
+    ".tk-acts{display:flex;gap:8px}",
+    ".tk-acts .btn{flex:1}",
+    ".tk-step{background:var(--surface);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}",
+    ".tk-step b{font-size:15px;font-weight:800}",
+    ".tk-step span{font-size:13px;color:var(--sub);font-weight:600}",
+    ".tk-sheet .dlg-score{margin:4px 0 8px}",
+    ".tk-more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}",
+    ".tk-more button{padding:11px 8px;border-radius:14px;border:0;background:rgba(255,255,255,.07);color:var(--ink);font-weight:800;font-size:13.5px}",
+    ".tk-more button.red{color:#ff8aa6}",
+    ".tk-foot{position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg,#0b0b16) 30%)}",
+    ".tk-foot button{padding:13px 8px;border-radius:999px;border:0;font-weight:900;font-size:14.5px;color:#fff;background:rgba(255,255,255,.08)}",
+    ".tk-foot button.go{background:linear-gradient(135deg,#ff174f,#c02cff)}",
+    "body:has(.tk-full) #app{max-width:none!important;columns:auto!important;display:flex!important;padding-left:14px;padding-right:14px}",
+    "body:has(.tk-full) .nav{display:none!important}",
+    ".tk-full{width:100%}",
+    "@media (min-width:760px){.tk-full .tk-list{grid-template-columns:repeat(2,minmax(0,1fr))}.tk-full .tk-hero{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:12px 16px}.tk-full .tk-hero span{display:none}.tk-full .tk-hero b{font-size:26px;order:-1}.tk-full .tk-tile{flex-direction:row;align-items:center;justify-content:center;gap:10px;padding:8px 12px}.tk-full .tk-tile small{font-size:13px}.tk-full .tk-tile img{width:22px;height:22px}}",
+    "@media (min-width:1280px){.tk-full .tk-list{grid-template-columns:repeat(3,minmax(0,1fr))}}",
+    "@media (max-width:360px){.tk-tile b{font-size:17px}.tk-sd b{font-size:14px}}"
+  ].join("\n");
+  var st = document.createElement("style"); st.id = "tkcss"; st.textContent = c; document.head.appendChild(st);
+}
+function tkDate() { var su = WL.sundays(), t = today(); if (TK.date && su.indexOf(TK.date) >= 0) return TK.date; return su.indexOf(t) >= 0 ? t : defSunday(); }
+function tkList(d) { return fxAll().filter(function (f) { return f.date === d && (f.status === "SCHEDULED" || f.status === "PLAYED" || f.status === "WALKOVER"); }); }
+function tkDone(f) { return f.status === "PLAYED" || f.status === "WALKOVER"; }
+function tkSorted(d) {
+  var L = tkList(d), done = L.filter(tkDone).sort(function (a, b) { return (a.recAt || 0) - (b.recAt || 0) || (a.id < b.id ? -1 : 1); }), todo = L.filter(function (f) { return f.status === "SCHEDULED"; }).sort(function (a, b) { return (a.slot == null ? 9999 : +a.slot) - (b.slot == null ? 9999 : +b.slot) || (a.id < b.id ? -1 : 1); });
+  return { done: done, todo: todo };
+}
+function tkNextSlot(d) { var m = -1; tkList(d).forEach(function (f) { if (f.slot != null && +f.slot > m) m = +f.slot; }); return Math.floor(m) + 1; }
+function tkPresent(d) { var a = WL.state.ATT[d]; return a && a.present ? a.present : null; }
+function tkCapState(d) { try { var s = window.WLC && WLC._t && WLC._t.state(); return s && s.OPENED === d ? s : null; } catch (e) { return null; } }
+function tkOpen(d) { return Date.now() + (window.__wgSkew || 0) >= Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 15, 0) - 330 * 60000; }
+function tkSide(f, t, right) {
+  var pts = tkDone(f) ? '<i>+' + WL.fmt(f.res && f.res[t] || 0) + "</i>" : "";
+  return '<div class="tk-sd' + (right ? " r" : "") + '" style="--tc:' + tdef(t).light + '"><b>' + esc(names(f.side && f.side[t])) + "</b><small>" + esc(tname(t)) + "</small>" + pts + "</div>";
+}
+function tkCard(f, num, ro, pres) {
+  var a = f.pair[0], b = f.pair[1], c = CAT[f.cat], done = tkDone(f), st, mid;
+  if (f.status === "PLAYED") { st = '<span class="tk-st ok">' + esc(kindWord(f.kind) || "Played") + "</span>"; mid = '<span class="tk-v sc">' + scoreLine(f) + "</span>"; }
+  else if (f.status === "WALKOVER") { st = '<span class="tk-st wo">Walkover</span>'; mid = '<span class="tk-v sc">W/O</span>'; }
+  else { st = '<span class="tk-st">To play</span>'; mid = '<span class="tk-v">v</span>'; }
+  var away = !done && pres ? [a, b].reduce(function (o, t) { return o.concat((f.side && f.side[t] || []).filter(function (p) { return !pres[p]; })); }, []) : [];
+  return '<button type="button" class="tk-m' + (done ? " done" : "") + (ro ? " ro" : "") + '"' + (ro ? "" : ' data-act="tkopen" data-v="' + esc(f.id) + '"') + '><div class="tk-top"><span class="tk-n' + (done ? " ok" : "") + '">' + (done ? "✓" : num) + '</span><span class="tk-b" style="--cc:' + TKCOL[f.cat] + '">' + esc((c.sh || f.cat).toUpperCase()) + '</span><span class="tk-cn">' + esc(c.n) + "</span>" + st + "</div>" +
+    '<div class="tk-row">' + tkSide(f, a, false) + mid + tkSide(f, b, true) + "</div>" + (away.length ? '<div class="tk-warn">' + esc(away.map(pname).join(" & ")) + (away.length === 1 ? " isn't" : " aren't") + " marked present</div>" : "") + "</button>";
+}
+function tkBody(d, full) {
+  tkCss(); css(); WL.start();
+  var ro = !lead(), h = '<div class="tk-wrap' + (full ? " tk-full" : "") + '">';
+  if (!WL.ready()) return h + loading() + "</div>";
+  var su = WL.sundays(), k = su.indexOf(d) + 1, p = d.split("-"), S2 = tkSorted(d), all = S2.done.concat(S2.todo), pres = tkPresent(d);
+  var nowMs = Date.now() + (window.__wgSkew || 0), d0 = Date.UTC(+p[0], +p[1] - 1, +p[2]) - 330 * 60000, live = nowMs >= d0 + 15 * 3600000 && nowMs < d0 + 20 * 3600000;
+  h += '<div class="tk-hero">' + (live ? '<span class="tk-live"><i></i>LIVE</span>' : "") + '<small>December edition · Day ' + k + " · Sun " + (+p[2]) + " " + MON[+p[1] - 1] + "</small><b>" + (today() === d ? "Today's matches" : "Matches · " + esc(dLabel(d))) + "</b><span>" + (ro ? "Live from the courts. Scores update as the Club Lead saves them." : "Tap a match to enter the score, change players, give a walkover or move it to a later Sunday.") + "</span></div>";
+  var tp = {}; TEAMS.forEach(function (t) { tp[t] = 0; }); S2.done.forEach(function (f) { f.pair.forEach(function (t) { tp[t] += +(f.res && f.res[t]) || 0; }); });
+  h += '<div class="tk-tiles">' + TEAMS.slice().sort(function (x, y) { return tp[y] - tp[x]; }).map(function (t) { return '<div class="tk-tile"><b>' + WL.fmt(tp[t]) + '</b><span class="h">' + (F.tlogo && F.tlogo(t) ? '<img src="' + F.tlogo(t) + '" alt="">' : "") + "<small>" + esc(tname(t)) + "</small></span></div>"; }).join("") + "</div>";
+  if (!ro && full) {
+    var cs = tkCapState(d), saved = !!pres, open = tkOpen(d), isToday = today() === d;
+    if (!all.length) {
+      h += '<div class="tk-step"><b>1 · Who turned up</b><span>' + (saved ? "Saved. " + tkAttLine(d) : open && cs ? "Ticked from the captains' lists. Untick anyone who isn't here, tick anyone extra, then save." : isToday ? "The captains' lists open at 3 PM. You can tick players by hand now." : "Attendance for this Sunday.") + "</span>" + '<button type="button" class="btn sm ghost" data-act="tkatt" data-v="' + d + '">' + (saved ? "Edit attendance" : "Take attendance") + "</button></div>";
+      h += '<div class="tk-step"><b>2 · Make today\'s list</b><span>' + (!isToday ? "Available on the day." : !open ? "Opens at 3 PM with the captains' lists." : !saved ? "Save attendance first." : "Builds today's fair share of legal matches for the players here, in an order that gives everyone a rest between games.") + '</span><button type="button" class="btn sm"' + (isToday && open && saved ? "" : " disabled") + ' data-act="tkmake" data-v="' + d + '">Make today\'s list</button></div>';
+    } else if (isToday && open && saved && !TK.att) h += '<button type="button" class="dlg-link" data-act="tkmake" data-v="' + d + '"><span>Top up the list<small>Adds legal matches for players who arrived late or have matches left</small></span><b>+</b></button>';
+    if (all.length && !TK.att) h += '<button type="button" class="dlg-fold" data-act="tkatt" data-v="' + d + '"><span><b>Attendance' + (saved ? " saved" : " not saved") + "</b><small>" + (saved ? tkAttLine(d) : "Tap to take attendance") + "</small></span><i>Edit ›</i></button>";
+    if (TK.att) { ATTDATE = d; h += '<div class="dlg">' + attBox() + '<button type="button" class="dlg-more" data-act="tkatt" data-v="' + d + '">Close attendance</button></div>'; }
+  }
+  var flt = TK.filter, n1 = S2.todo.length, n2 = S2.done.length;
+  h += '<div class="tk-bar"><button type="button" class="' + (flt === "all" ? "on" : "") + '" data-act="tkf" data-v="all">All ' + all.length + '</button><button type="button" class="' + (flt === "todo" ? "on" : "") + '" data-act="tkf" data-v="todo">To play ' + n1 + '</button><button type="button" class="' + (flt === "done" ? "on" : "") + '" data-act="tkf" data-v="done">Played ' + n2 + '</button><span class="r">Match points only</span></div>';
+  var showD = flt !== "todo" ? S2.done : [], showT = flt !== "done" ? S2.todo : [];
+  if (!showD.length && !showT.length) h += '<div class="empty">' + (all.length ? "Nothing here." : "No matches on the list for " + esc(dLabel(d)) + " yet.") + "</div>";
+  else h += '<div class="tk-list">' + showD.map(function (f) { return tkCard(f, 0, ro, pres); }).join("") + showT.map(function (f, i) { return tkCard(f, i + 1, ro, pres); }).join("") + "</div>";
+  if (!ro) h += (full ? '<div class="tk-foot">' : '<div class="tk-foot" style="position:static">') + '<button type="button" data-act="tkadd" data-v="' + d + '">+ Add match</button><button type="button" class="go" data-act="tkcopy" data-v="' + d + '">Copy results</button></div>' +
+    (n1 && full ? '<button type="button" class="dlg-more" data-act="tkclear" data-v="' + d + '">Move the ' + n1 + " unplayed to a later Sunday</button>" : "");
+  return h + "</div>";
+}
+function tkAttLine(d) { var sq = WL.squads(), pr = tkPresent(d) || {}; return TEAMS.map(function (t) { var m = 0, w = 0; sq[t].forEach(function (id) { if (pr[id]) { if (WL.gender(id) === "m") m++; else w++; } }); return tname(t) + " " + (m + w); }).join(" · ") + " here"; }
+function trackerView() {
+  css(); WL.start();
+  var h = hdr("Matches", true);
+  if (!WL.ready()) return h + '<div class="dlg">' + loading() + "</div>";
+  if (!fxAll().length) return h + '<div class="empty">The December fixtures haven\'t been set up yet.</div>';
+  var d = tkDate();
+  h += '<div class="dlg-chips" style="margin:0 0 10px">' + WL.sundays().map(function (x) { return '<button type="button" class="dlg-chip' + (x === d ? " on" : "") + '" data-act="tkday" data-v="' + x + '">' + esc(dLabel(x)) + "</button>"; }).join("") + "</div>";
+  return h + tkBody(d, true);
+}
+/* attendance sheet: starts from the saved list, or from the captains' lists once they open at 3 PM */
+function tkAttSheet(d) {
+  if (!lead()) return;
+  ATTDATE = d;
+  if (!WL.state.ATT[d] && !ATTD[d]) { var cs = tkCapState(d), o = {}; if (cs && cs.AV) Object.keys(cs.AV).forEach(function (t) { var a = cs.AV[t]; (a && a.avail || []).forEach(function (p) { o[p] = true; }); }); ATTD[d] = o; }
+  TK.att = !TK.att; render();
+}
+function tkMake(d) {
+  if (!lead() || today() !== d) return toast("Today's list can only be made on the day.");
+  if (!tkPresent(d)) return toast("Save attendance first.");
+  var r; try { r = WLC.suggestions(d); } catch (e) { r = null; }
+  if (!r || r.sealed) return toast("The list opens at 3 PM, when the captains' lists unseal.");
+  var q = (r.queue || []).concat(r.extra || []).filter(function (m) { var f = WL.state.FX[m.fid]; return f && f.status === "PENDING"; });
+  q = tkOrder(q, nCourts());
+  if (!q.length) return toast((r.blocked && r.blocked[0] ? "No legal match: " + tname(r.blocked[0].pair[0]) + " v " + tname(r.blocked[0].pair[1]) + ", " + r.blocked[0].why : "Today's share of matches is already on the list or played."));
+  var base = tkNextSlot(d), cnt = {}; q.forEach(function (m) { cnt[m.cat] = (cnt[m.cat] || 0) + 1; });
+  var body = '<p class="hint">' + q.length + " legal matches from today's attendance: " + CATS.filter(function (c) { return cnt[c]; }).map(function (c) { return cnt[c] + " " + CAT[c].n.toLowerCase(); }).join(", ") + ". Today's fair share for each pair of teams, in an order where nobody plays two games in a row when it can be avoided.</p>" +
+    (r.blocked && r.blocked.length ? '<p class="hint">Not possible today: ' + esc(r.blocked.map(function (x) { return tname(x.pair[0]) + " v " + tname(x.pair[1]) + " " + CAT[x.cat].n.toLowerCase() + " (" + x.why + ")"; }).join("; ")) + ".</p>" : "") + '<p class="hint">You can change players, add matches or move any match to a later Sunday afterwards.</p>';
+  openSheet(tkList(d).length ? "Add these to today's list?" : "Make today's list?", body, function () {
+    var b = fs().batch();
+    q.forEach(function (m, i) { var f = WL.state.FX[m.fid]; b.update(fs().doc("dlFx/" + f.id), { status: "SCHEDULED", side: m.side, date: d, court: null, slot: base + i, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Put on today's list (" + dLabel(d) + ")" }]) }); });
+    return b.commit().then(function () { return q.length + " matches on today's list"; });
+  }, { save: "Make the list", wait: true });
+}
+/* one queue for all courts: the next few matches never share a player, and each player gets a rest when possible; match types mixed through the day */
+function tkOrder(q, courts) {
+  var ps = function (m) { var o = []; Object.keys(m.side).forEach(function (t) { o = o.concat(m.side[t]); }); return o; };
+  var cc = {}, ci = {}; q.forEach(function (m) { cc[m.cat] = (cc[m.cat] || 0) + 1; });
+  q.forEach(function (m, i) { ci[m.cat] = (ci[m.cat] || 0) + 1; m._cp = (ci[m.cat] - 0.5) / cc[m.cat]; m._i = i; m._p = ps(m); });
+  var left = q.slice().sort(function (a, b) { return a._cp - b._cp || a._i - b._i; }), out = [], W = Math.max(1, courts || 3), R = W + 2;
+  var hit = function (m, k) { var recent = {}; out.slice(-k).forEach(function (x) { x._p.forEach(function (p) { recent[p] = 1; }); }); return m._p.filter(function (p) { return recent[p]; }).length; };
+  while (left.length) {
+    var pick = -1;
+    [R, W, 2, 1].some(function (k) { for (var i = 0; i < left.length; i++) if (!hit(left[i], k)) { pick = i; return true; } return false; });
+    if (pick < 0) { var best = 1e9; left.forEach(function (m, i) { var h = hit(m, W); if (h < best) { best = h; pick = i; } }); }
+    out.push(left.splice(pick, 1)[0]);
+  }
+  return out;
+}
+function tkOpenSheet(id) {
+  var f = WL.state.FX[id]; if (!f || !lead()) return;
+  var a = f.pair[0], b = f.pair[1], t1 = CAT[f.cat].n + " · " + tname(a) + " v " + tname(b);
+  if (f.status === "SCHEDULED") {
+    var body = '<div class="tk-sheet"><p class="hint">' + esc(names(f.side[a])) + " v " + esc(names(f.side[b])) + '</p><div class="dlg-score"><label>' + esc(tname(a)) + '<input name="sa" type="number" inputmode="numeric" min="0" max="30" autocomplete="off"></label><span>–</span><label>' + esc(tname(b)) + '<input name="sb" type="number" inputmode="numeric" min="0" max="30" autocomplete="off"></label></div>' +
+      '<div class="tk-more"><button type="button" data-act="tkppl" data-v="' + esc(id) + '">Change players</button><button type="button" data-act="tkwo" data-v="' + esc(id) + '">Walkover</button><button type="button" data-act="tkdrop" data-v="' + esc(id) + '">Move to a later Sunday</button><button type="button" data-act="tkup" data-v="' + esc(id) + '">Play next</button></div></div>';
+    openSheet(t1, body, function (form) { return tkSave(f, form.elements.sa.value, form.elements.sb.value); }, { save: "Save score", wait: true });
+    return;
+  }
+  var info = f.status === "PLAYED" ? names(f.side[a]) + " " + scoreLine(f) + " " + names(f.side[b]) : "Walkover to " + tname((f.res[a] || 0) > 0 ? a : b) + (f.reason ? ": " + f.reason : "");
+  openSheet(t1, '<p class="hint">' + esc(info) + '</p><div class="tk-more">' + (f.status === "PLAYED" ? '<button type="button" data-act="wledit" data-v="' + esc(id) + '">Edit score</button><button type="button" class="red" data-act="wlundo" data-v="' + esc(id) + '">Undo result</button>' : '<button type="button" class="red" data-act="cbwoundo" data-v="' + esc(id) + '">Undo walkover</button>') + "</div>", null, { save: "Close" });
+}
+function tkSave(f, va, vb) {
+  if (f.status !== "SCHEDULED" || TK.busy) return "This match isn't open for a score.";
+  var pr = f.pair, j = WL.judge(f.cat, va === "" ? NaN : +va, vb === "" ? NaN : +vb);
+  if (j.error) return j.error;
+  var probs = WL.check({ id: f.id, pair: pr, cat: f.cat }, f.side);
+  if (probs.length) return "Not saved: " + probs[0];
+  var res = {}; res[pr[0]] = j.pts[0]; res[pr[1]] = j.pts[1];
+  var sa = +va, sb = +vb, d = f.date, pres = tkPresent(d) || {}, add = {};
+  pr.forEach(function (t) { (f.side[t] || []).forEach(function (p) { if (!pres[p]) add[p] = true; }); });
+  TK.busy = true;
+  return fxUp(f, { status: "PLAYED", games: [{ 0: sa, 1: sb }], res: res, kind: j.kind, reason: "", recAt: Date.now(), was: { status: "SCHEDULED", side: f.side || {}, date: d || null, court: f.court == null ? null : f.court, slot: f.slot == null ? null : f.slot } },
+    "Recorded " + tname(pr[0]) + " " + sa + "–" + sb + " " + tname(pr[1]) + " (" + names(f.side[pr[0]]) + " v " + names(f.side[pr[1]]) + ", " + dLabel(d) + ")").then(function () {
+    /* whoever played was here: add them to the day's attendance */
+    var ks = Object.keys(add);
+    if (ks.length) { var up = {}; ks.forEach(function (p) { up[p] = true; if (ATTD[d]) ATTD[d][p] = true; }); fs().doc("dlAtt/" + d).set({ date: d, present: up, at: sv(), by: me() }, { merge: true }).catch(oops); }
+    TK.busy = false; return "Saved: " + tname(pr[0]) + " " + sa + "–" + sb + " " + tname(pr[1]) + (ks.length ? " · " + ks.map(pname).join(" & ") + " marked present" : "");
+  }, function (e) { TK.busy = false; throw e; });
+}
+function tkPplSheet(id) {
+  var f = WL.state.FX[id]; if (!f || f.status !== "SCHEDULED") return;
+  var pres = tkPresent(f.date) || {};
+  var side = function (t) { var sel = f.side[t] || [], ids = pickable(t, f.cat).sort(function (x, y) { return (pres[y] ? 1 : 0) - (pres[x] ? 1 : 0) || pname(x).localeCompare(pname(y)); }); return '<div class="dlg-side"><div class="dlg-attp">' + tdot(t) + "<span>choose " + CAT[f.cat].size + "</span></div>" + checksBox("p_" + t, ids.map(function (x) { return { v: x, l: pname(x) + (pres[x] ? "" : " (not here)") }; }), sel) + "</div>"; };
+  openSheet("Change players", '<p class="hint">' + esc(CAT[f.cat].n) + " · " + esc(pairName(f.pair)) + ". Any team-mate within their limits can step in.</p>" + f.pair.map(side).join(""), function (form) {
+    var sd = {}; f.pair.forEach(function (t) { sd[t] = ticked(form, "p_" + t); });
+    return schedule(f, sd, f.date, f.court == null ? null : f.court, f.slot, "Players changed: " + names(sd[f.pair[0]]) + " v " + names(sd[f.pair[1]]));
+  }, { save: "Save players", wait: true });
+}
+function tkUp(id) {
+  var f = WL.state.FX[id]; if (!f || f.status !== "SCHEDULED") return;
+  var td = tkSorted(f.date).todo, first = td[0];
+  if (!first || first.id === id) return toast("It's already next.");
+  closeSheet();
+  fxUp(f, { slot: (first.slot == null ? 0 : +first.slot) - 0.5 }, "Moved up to play next").then(function () { toast("Moved to the top of the list"); }, oops);
+}
+function tkAddSheet(d, pairK, cat) {
+  var ps = WL.pairs(), pk = pairK || WL.pairKey(ps[0][0], ps[0][1]), pr = splitKey(pk); cat = cat || "ms";
+  var body = '<span class="dlg-note">Teams</span><div class="dlg-chips">' + ps.map(function (p) { var k = WL.pairKey(p[0], p[1]); return '<button type="button" class="dlg-chip' + (k === pk ? " on" : "") + '" data-act="tkaddp" data-v="' + d + "|" + k + "|" + cat + '">' + esc(pairName(p)) + "</button>"; }).join("") + "</div>" +
+    '<span class="dlg-note">Match</span><div class="dlg-chips">' + CATS.map(function (k) { var lf = WL.left(pr, k); return '<button type="button" class="dlg-chip' + (k === cat ? " on" : "") + '" data-act="tkaddp" data-v="' + d + "|" + pk + "|" + k + '">' + esc(CAT[k].n) + "<small>" + lf + " left</small></button>"; }).join("") + "</div>" + pr.map(function (t) { return pickSide(t, cat, []); }).join("");
+  openSheet("Add a match · " + dLabel(d), body, function (form) {
+    var side = {}; pr.forEach(function (t) { side[t] = ticked(form, "p_" + t); });
+    var slot = fxAll().filter(function (f) { return f.status === "PENDING" && WL.pairKey(f.pair[0], f.pair[1]) === pk && f.cat === cat; }).sort(function (a, b) { return a.n - b.n; })[0];
+    if (!slot) return "All " + CAT[cat].n + " matches between " + pairName(pr) + " are already played or on the list.";
+    return schedule(slot, side, d, null, tkNextSlot(d), "Added to the list for " + dLabel(d) + ": " + CAT[cat].n + " " + names(side[pr[0]]) + " v " + names(side[pr[1]]));
+  }, { save: "Add to the list", wait: true });
+}
+function tkCopyText(d) {
+  var L = tkSorted(d).done;
+  return L.map(function (f) { var a = f.pair[0], b = f.pair[1]; if (f.status === "WALKOVER") return f.cat.toUpperCase() + " " + tname(a) + " " + names(f.side[a]) + " v " + tname(b) + " " + names(f.side[b]) + ": walkover to " + tname((f.res[a] || 0) > 0 ? a : b); return f.cat.toUpperCase() + " " + tname(a) + " " + names(f.side[a]) + " v " + tname(b) + " " + names(f.side[b]) + ": " + scoreLine(f).replace("–", "-"); }).join("\n");
+}
+function tkCopy(d) {
+  var txt = tkCopyText(d); if (!txt) return toast("No results yet for " + dLabel(d) + ".");
+  var done = function () { toast(tkSorted(d).done.length + " results copied"); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function () { tkCopySheet(txt); }); return; } } catch (e) {}
+  tkCopySheet(txt);
+}
+function tkCopySheet(txt) { openSheet("Results", '<textarea rows="12" style="width:100%;font:600 13px/1.5 Poppins,sans-serif;padding:10px;border-radius:12px;background:var(--surface2);color:#fff;border:1px solid var(--edge)" readonly onfocus="this.select()">' + esc(txt) + '</textarea><p class="hint">Press and hold to copy.</p>', null, { save: "Close" }); }
+function tkClear(d) {
+  var L = tkList(d).filter(function (f) { return f.status === "SCHEDULED"; });
+  if (!L.length) return toast("Nothing unplayed on the list.");
+  openSheet("Move the unplayed matches?", '<p class="hint">' + L.length + " matches not played today go back to the month's list. They can be played on a later Sunday. Results already saved don't change.</p>", function () {
+    var b = fs().batch();
+    L.forEach(function (f) { b.update(fs().doc("dlFx/" + f.id), { status: "PENDING", side: {}, date: null, court: null, slot: null, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Not played on " + dLabel(d) + ": back on the month's list" }]) }); });
+    return b.commit().then(function () { return L.length + " matches moved to a later Sunday"; });
+  }, { save: "Move them", wait: true });
+}
+ACT.tkopen = function (v) { tkOpenSheet(v); };
+ACT.tkf = function (v) { TK.filter = v; render(); };
+ACT.tkday = function (v) { TK.date = v; render(); };
+ACT.tkatt = function (v) { tkAttSheet(v); };
+ACT.tkmake = function (v) { tkMake(v); };
+ACT.tkppl = function (v) { tkPplSheet(v); };
+ACT.tkwo = function (v) { woSheet(v); };
+ACT.tkdrop = function (v) { dropSheet(v); };
+ACT.tkup = function (v) { tkUp(v); };
+ACT.tkadd = function (v) { tkAddSheet(v); };
+ACT.tkaddp = function (v) { var p = String(v).split("|"); tkAddSheet(p[0], p[1], p[2]); };
+ACT.tkcopy = function (v) { tkCopy(v); };
+ACT.tkclear = function (v) { tkClear(v); };
+
 
 /* ---------- Paste results (Club Lead): check a whole day's results, then save them in one go ---------- */
 var IMP = { text: "", date: "", rows: null, plan: null, busy: false };
@@ -642,12 +1064,14 @@ function impView() {
   if (!fxAll().length) return h + '<div class="empty">Create the December fixtures first.</div></div>';
   var d = IMP.date || (IMP.date = defSunday());
   h += '<div class="dlg-sec"><h3>1 · Sunday</h3><div class="dlg-chips">' + WL.sundays().map(function (x) { return '<button type="button" class="dlg-chip' + (x === d ? " on" : "") + '" data-act="wlimpday" data-v="' + x + '">' + esc(dLabel(x)) + "</button>"; }).join("") + "</div></div>";
+  var onList = fxAll().filter(function (f) { return f.status === "SCHEDULED" && f.date === d; }).length;
+  if (onList) h += '<div class="dlg-warn"><span><b>' + onList + " unplayed " + (onList === 1 ? "match is" : "matches are") + " on today's list for " + esc(dLabel(d)) + ".</b> Pasting takes " + (onList === 1 ? "it" : "them") + ' off the list. To keep the list, score them in Today\'s matches instead.</span><button type="button" class="btn sm ghost" data-act="wlgo" data-v="tracker">Open today\'s matches</button></div>';
   h += '<div class="dlg-sec"><h3>2 · Paste the results</h3><span class="dlg-note">One match per line, like: MS Gladiators Bhasura v Samurais Dhanujaya: 17-15. Other lines are ignored.</span><textarea id="wlimpt" rows="9" style="width:100%;font:600 14px/1.5 Poppins,sans-serif;padding:12px;border-radius:14px;border:1px solid var(--edge,#2a2a48);background:var(--bg,#0b0b16);color:#fff">' + esc(IMP.text) + '</textarea><button type="button" class="btn" data-act="wlimpcheck">Check results</button></div>';
   if (IMP.rows) {
     var P = IMP.plan, tot = {};
     IMP.rows.forEach(function (r) { if (r.ok) { tot[r.ok.a] = (tot[r.ok.a] || 0) + r.ok.pts[0]; tot[r.ok.b] = (tot[r.ok.b] || 0) + r.ok.pts[1]; } });
     h += '<div class="dlg-sec"><h3>3 · Check<small>' + P.n + " ready" + (P.bad ? " · " + P.bad + " to fix" : "") + "</small></h3>";
-    if (P.cleared) h += '<span class="dlg-note">Also takes ' + P.cleared + " unplayed matches off the courts for " + esc(dLabel(d)) + ".</span>";
+    if (P.cleared) h += '<span class="dlg-note">Also takes ' + P.cleared + " unplayed matches off today\'s list for " + esc(dLabel(d)) + ".</span>";
     h += '<div class="dlg-card">' + IMP.rows.map(function (r) {
       if (!r.ok) return '<div class="dlg-res" style="border-left:3px solid #ff5f7e;padding-left:8px"><span><b>Line ' + r.n + "</b> " + esc(r.line) + '</span><span style="color:#ff8aa6">' + esc(r.errs.join(" · ")) + "</span></div>";
       var o = r.ok; return '<div class="dlg-res"><span>' + tdot(o.a) + " " + esc(names(o.side[o.a])) + " <b>" + o.sa + "–" + o.sb + "</b> " + esc(names(o.side[o.b])) + " " + tdot(o.b) + ' <small class="muted">' + esc(CAT[o.cat].sh || CAT[o.cat].n) + '</small></span><span class="dlg-note">+' + WL.fmt(o.pts[0]) + " / +" + WL.fmt(o.pts[1]) + " · " + esc(kindWord(o.kind)) + "</span></div>";
@@ -666,8 +1090,9 @@ function impSave() {
   IMP.busy = true;
   b.commit().then(function () { var n = IMP.plan.n; IMP.busy = false; IMP.text = ""; IMP.rows = null; IMP.plan = null; toast(n + " results saved"); ACT.wlgo("tables"); }, function (e) { IMP.busy = false; oops(e); });
 }
-function view(vid) { return vid === "desk" ? deskView() : vid === "courts" ? boardView() : vid === "paste" ? impView() : tablesView(); }
-WL.view = view; WL.deskCard = deskCard; WL.deskView = deskView; WL.tablesView = tablesView; WL.tablesBody = tablesOnly; WL.dayCard = dayCard;
+function view(vid) { return vid === "desk" ? deskView() : vid === "courts" || vid === "tracker" ? trackerView() : vid === "board" ? boardView() : vid === "paste" ? impView() : tablesView(); }
+WL.view = view; WL.deskCard = deskCard; WL.deskView = deskView; WL.tablesView = tablesView; WL.tablesBody = tablesOnly; WL.dayCard = dayCard; WL.pastDays = pastDays; WL.dayReport = dayReport; WL.playerBody = playerBody; WL.teamBody = teamBody; WL.limitsSheet = limitsSheet; WL.potd = potd; WL.dayTopCount = dayTopCount;
+ACT.wllimits = function (v) { limitsSheet(v); };
 WL._desk = { REC: REC, ATTD: ATTD, save: save, makeFixtures: makeFixtures };
 /* "Play this" from the captains' match plan: fill the Record a match form and open the desk */
 WL.recordSheet = function (pf) {
