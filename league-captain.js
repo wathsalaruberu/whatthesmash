@@ -22,6 +22,7 @@ var MAKE = { ms: { m: 1, f: 0 }, ws: { m: 0, f: 1 }, md: { m: 2, f: 0 }, xd: { m
 var CAPS = { ms: { m: [12, 4] }, md: { m: [16, 6] }, xd: { m: [4, null], f: [12, 4] }, ws: { f: [9, 3] } };
 var START_H = 15, END_H = 18, GAME_MIN = 10, COURTS = 3;
 var MAXLINES = 12;
+var DAYMAX_DEF = 7;                                    /* most matches one player gets on today's list (women on one-woman teams need about 7 a Sunday) */
 
 /* ---------- time ---------- */
 function now() { return Date.now() + (window.__wgSkew || 0); }
@@ -40,7 +41,7 @@ function dayLabel(d) { var x = new Date(d + "T00:00:00Z"), D = ["Sun", "Mon", "T
 
 /* ---------- state ---------- */
 var FS = null, SEASON = null, LGD = null, SUBKEY = "", SUBS = [];
-var MYAV = {}, MYLINES = {}, MYERR = "";                     /* captain: own team only */
+var MYAV = {}, MYLINES = {}, MYERR = "", MYPREV = null;                     /* captain: own team only */
 var AV = {}, LINES = [], ATT = {}, PASTATT = null, FXD = null, OPENED = "";  /* Lead: only after Sunday 3 PM */
 function sv() { return firebase.firestore.FieldValue.serverTimestamp(); }
 function lead() { try { return cfg().superAdmin || ""; } catch (e) { return ""; } }
@@ -105,7 +106,8 @@ function plan(inp) {
     if (cat === "ms" && side[a] && side[b] && side[a].length === 1 && side[b].length === 1) MSP[[side[a][0], side[b][0]].sort().join("|")] = 1;
   }
   (inp.fx || []).forEach(function (x) { if ((x.status === "PLAYED" || x.status === "SCHEDULED") && x.side && x.pair) { var f = fidParts(x.id); use(x.side, x.pair, x.cat || f.cat); } });
-  function capOk(p, cat, opp) { var c = CAPS[cat] && CAPS[cat][gender[p] === "f" ? "f" : "m"]; if (!c) return false; var x = u(p, cat); return x.tot < c[0] && (c[1] == null || (x.by[opp] || 0) < c[1]); }
+  var DAYMAX = inp.dayMax || 0, TOD0 = {}, URG = inp.urg || {};
+  function capOk(p, cat, opp) { var c = CAPS[cat] && CAPS[cat][gender[p] === "f" ? "f" : "m"]; if (!c) return false; if (DAYMAX && (TOD0[p] || 0) >= DAYMAX + (URG[p] === 2 && (cat === "ms" || cat === "ws") ? 3 : 0)) return false; var x = u(p, cat); return x.tot < c[0] && (c[1] == null || (x.by[opp] || 0) < c[1]); }
   function elig(t, opp, cat, s) { return present[t].filter(function (p) { return (gender[p] === "f" ? "f" : "m") === s && capOk(p, cat, opp); }); }
   function combos(arr, k) { var o = []; if (k === 1) return arr.map(function (x) { return [x]; }); for (var i = 0; i < arr.length; i++) for (var j = i + 1; j < arr.length; j++) o.push([arr[i], arr[j]]); return o; }
   function sides(t, opp, cat) {
@@ -136,10 +138,12 @@ function plan(inp) {
   var IDEA = [];
   (inp.lines || []).forEach(function (l) { var f = fidParts(l.fid); if (l.pids && l.pids.length) IDEA.push({ team: l.team, pk: f.pair.join("~"), cat: f.cat, key: l.pids.slice().sort().join(","), used: false }); });
   function ideaFor(t, pk, cat, pids) { var k = pids.slice().sort().join(","); for (var i = 0; i < IDEA.length; i++) { var x = IDEA[i]; if (!x.used && x.team === t && x.pk === pk && x.cat === cat && x.key === k) return x; } return null; }
+  /* players who will likely miss later Sundays: one extra match per such player in each group they can play today */
+  function urgBonus(pr, cat) { var mk = MAKE[cat], n = 0; pr.forEach(function (t) { var opp = t === pr[0] ? pr[1] : pr[0]; present[t].forEach(function (p) { if (URG[p] === 2 && ((gender[p] === "f" ? mk.f : mk.m) > 0) && capOk(p, cat, opp)) n += (cat === "ms" || cat === "ws") ? 2 : 0; }); }); return n; }
   /* groups: pending slots for pairs where both teams are in the league */
   var PS = pendingSlots(inp.fx || []), G = [];
-  Object.keys(PS).sort().forEach(function (k) { var pk = k.split("|")[0], cat = k.split("|")[1], pr = pk.split("~"); if (teams.indexOf(pr[0]) < 0 || teams.indexOf(pr[1]) < 0 || !PS[k].length) return; G.push({ key: k, pk: pk, pair: pr, cat: cat, slots: PS[k].slice(), left: PS[k].length }); });
-  var seen = inp.seen || {}, maxN = Math.max(0, slots * courts), chosen = [];
+  Object.keys(PS).sort().forEach(function (k) { var pk = k.split("|")[0], cat = k.split("|")[1], pr = pk.split("~"); if (teams.indexOf(pr[0]) < 0 || teams.indexOf(pr[1]) < 0 || !PS[k].length) return; var lf = PS[k].length; if (inp.share) lf = Math.min(lf, Math.max(0, inp.share(pk, cat)) + urgBonus(pr, cat)); if (lf <= 0) return; G.push({ key: k, pk: pk, pair: pr, cat: cat, slots: PS[k].slice(), left: lf, left0: lf }); });
+  var seen = inp.seen || {}, maxN = Math.max(0, slots * courts), chosen = [], TOD = TOD0;
   function sum(arr, f) { var s = 0; arr.forEach(function (x) { s += f(x); }); return s; }
   function legal(g, side) { if (!inp.check) return true; try { var r = inp.check({ id: g.slots[0].id, pair: g.pair, cat: g.cat, status: "PENDING" }, side); return !(r && r.length); } catch (e) { return true; } }
   while (chosen.length < maxN) {
@@ -149,26 +153,30 @@ function plan(inp) {
       var L = lineups(g).filter(function (sd) { return legal(g, sd); });
       g.n = L.length; if (!L.length) return;
       /* scarce legal pairings first; then the group with more slots left; then stable order */
-      if (!best || L.length < best.L.length || (L.length === best.L.length && g.left > best.g.left)) best = { g: g, L: L };
+      /* even progress across match types first (so mixed doubles aren't squeezed out), then scarce legal pairings, then more slots left */
+      var pg = 1 - g.left / g.left0, pb = best ? 1 - best.g.left / best.g.left0 : 0;
+      if (!best || pg < pb - 1e-9 || (Math.abs(pg - pb) < 1e-9 && (L.length < best.L.length || (L.length === best.L.length && g.left > best.g.left)))) best = { g: g, L: L };
     });
     if (!best) break;
     var g = best.g, a = g.pair[0], b = g.pair[1];
     var ranked = best.L.map(function (sd) {
       var all = sd[a].concat(sd[b]), ia = ideaFor(a, g.pk, g.cat, sd[a]), ib = ideaFor(b, g.pk, g.cat, sd[b]);
-      return { sd: sd, ideas: (ia ? 1 : 0) + (ib ? 1 : 0), ia: ia, ib: ib, app: sum(all, function (p) { return APP[p] || 0; }), fut: sum(all, function (p) { return seen[p] || 0; }), id: all.slice().sort().join(",") };
-    }).sort(function (x, y) { return y.ideas - x.ideas || x.app - y.app || x.fut - y.fut || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0); });
+      return { sd: sd, ideas: (ia ? 1 : 0) + (ib ? 1 : 0), ia: ia, ib: ib, urg: sum(all, function (p) { return URG[p] || 0; }) * (g.cat === "ms" || g.cat === "ws" ? 2 : 1), tod: Math.max.apply(null, all.map(function (p) { return TOD[p] || 0; })), tsum: sum(all, function (p) { return TOD[p] || 0; }), app: sum(all, function (p) { return APP[p] || 0; }), fut: sum(all, function (p) { return seen[p] || 0; }), id: all.slice().sort().join(",") };
+    }).sort(function (x, y) { return y.ideas - x.ideas || y.urg - x.urg || x.tod - y.tod || x.tsum - y.tsum || x.app - y.app || x.fut - y.fut || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0); });
     var r = ranked[0], slot = g.slots.shift(); g.left--;
     if (r.ia) r.ia.used = true; if (r.ib) r.ib.used = true;
     use(r.sd, g.pair, g.cat);
+    players({ side: r.sd }).forEach(function (p) { TOD[p] = (TOD[p] || 0) + 1; });
     chosen.push({ fid: slot.id, pair: g.pair.slice(), cat: g.cat, side: r.sd, cap: r.ideas, order: chosen.length });
   }
   var blocked = [];
   G.forEach(function (g) { if (g.left > 0) { var L = lineups(g); if (!L.length) blocked.push({ pair: g.pair, cat: g.cat, left: g.left, why: why(g) }); } });
   /* pack into rows of courts: no player twice in a row of games; busiest players first; a rest between games when possible */
   var load = {}; chosen.forEach(function (m) { players(m).forEach(function (p) { load[p] = (load[p] || 0) + 1; }); });
+  var cc = {}, ci = {}; chosen.forEach(function (m) { cc[m.cat] = (cc[m.cat] || 0) + 1; }); chosen.forEach(function (m) { ci[m.cat] = (ci[m.cat] || 0) + 1; m.cp = (ci[m.cat] - 0.5) / cc[m.cat]; });
   var todo = chosen.slice(), queue = [], prev = {};
   for (var s = 0; s < slots && todo.length; s++) {
-    todo.sort(function (x, y) { return mx(y) - mx(x) || x.order - y.order; });
+    todo.sort(function (x, y) { return x.cp - y.cp || mx(y) - mx(x) || x.order - y.order; });
     var busy = {}, row = [];
     [true, false].forEach(function (rest) {
       for (var i = 0; i < todo.length && row.length < courts; i++) {
@@ -200,6 +208,7 @@ function ensure() {
   SUBS.push(FS.doc("dl/dec26").onSnapshot(function (x) { SEASON = x.exists ? x.data() : null; redraw(); }, function (e) { console.warn("dl", e && e.code); }));
   SUBS.push(FS.doc("lg/dec26").onSnapshot(function (x) { LGD = x.exists ? x.data() : null; redraw(); }, function (e) { console.warn("lg", e && e.code); }));
   if (t && d) {
+    try { var su0 = WL.sundays(), pi = su0.indexOf(d) - 1; if (pi >= 0) FS.doc("dlAvail/" + su0[pi] + "_" + t).get().then(function (x) { MYPREV = x.exists ? x.data() : null; }, function () {}); } catch (e) {}
     SUBS.push(FS.doc("dlAvail/" + d + "_" + t).onSnapshot(function (x) { MYAV[d] = x.exists ? x.data() : false; MYERR = ""; redraw(); }, function (e) { MYERR = (e && e.code) || "error"; MYAV[d] = false; redraw(); }));
     SUBS.push(FS.collection("dlLine").where("team", "==", t).where("date", "==", d).onSnapshot(function (q) { var o = []; q.docs.forEach(function (x) { o.push(Object.assign({ id: x.id }, x.data())); }); MYLINES[d] = o; redraw(); }, function (e) { console.warn("dlLine", e && e.code); MYLINES[d] = []; }));
   }
@@ -243,7 +252,15 @@ function suggestions(d) {
   var t0 = Math.max(0, Math.ceil((now() - openAt(d)) / (GAME_MIN * 60000))), rows = (END_H - START_H) * 60 / GAME_MIN - t0;
   rows = Math.max(3, rows);
   var chk = null; try { if (window.WL && typeof WL.check === "function") chk = WL.check; } catch (e) {}
-  var r = plan({ teams: decTeams(), squads: sq, gender: gender, present: pr.present, fx: fxList(), lines: LINES.filter(function (l) { return l.date === d; }), seen: PASTATT || {}, slots: rows, courts: nCourts(), check: chk, tname: tname });
+  /* today's fair share (6 Dec fix): by the end of Sunday k of 4, a team pair uses at most ceil(quota x k/4) of each match type */
+  var share = null;
+  try {
+    var suns = WL.sundays(), kk = suns.indexOf(d) + 1 || 1, usedN = {};
+    fxList().forEach(function (x) { if (x.status !== "PENDING" && x.pair) { var key = WL.pairKey(x.pair[0], x.pair[1]) + "|" + (x.cat || fidParts(x.id).cat); usedN[key] = (usedN[key] || 0) + 1; } });
+    share = function (pk, cat) { var pp = pk.split("~"), key = WL.pairKey(pp[0], pp[1]) + "|" + cat; return Math.ceil(WL.QUOTA[cat] * kk / suns.length) - (usedN[key] || 0); };
+  } catch (e) { share = null; }
+  var urg = urgency(d);
+  var r = plan({ urg: urg, dayMax: DAYMAX_DEF, share: share, teams: decTeams(), squads: sq, gender: gender, present: pr.present, fx: fxList(), lines: LINES.filter(function (l) { return l.date === d; }), seen: PASTATT || {}, slots: rows, courts: nCourts(), check: chk, tname: tname });
   r.src = pr.src; r.present = pr.present; r.date = d; r.t0 = openAt(d) + t0 * GAME_MIN * 60000; r.fixtures = fxList().length;
   return r;
 }
@@ -276,7 +293,12 @@ function css() {
     ".wlc-bl{padding:6px 0;border-bottom:1px solid var(--edge,#2a2a48);font-size:12.5px}",
     ".wlc-bl small{display:block;color:var(--sub,#a9a9c8)}",
     ".wlc-line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--edge,#2a2a48);font-size:13px}",
-    ".wlc-line span{flex:1}"
+    ".wlc-line span{flex:1}",
+    ".wlc-lat{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;padding:8px 0;border-bottom:1px solid var(--edge,#2a2a48)}",
+    ".wlc-lat b{flex:1 0 100%;font-size:13.5px}",
+    ".wlc-lat label{display:flex;flex-direction:column;gap:2px;flex:1;min-width:88px}",
+    ".wlc-lat small{font-size:10.5px;font-weight:800;color:var(--sub,#a9a9c8);text-transform:uppercase;letter-spacing:.04em}",
+    ".wlc-lat select{padding:7px 6px;border-radius:10px;background:var(--surface2,#1b1b30);color:#fff;border:1px solid var(--edge,#2a2a48);font:600 13px Poppins,sans-serif}"
   ].join("\n");
   document.head.appendChild(s);
 }
@@ -291,17 +313,25 @@ function captainBlock() {
     '<span class="small muted">Send by ' + dueTxt(d) + ' · ' + esc(left(msLeft)) + " left</span>" + st +
     (MYERR ? '<span class="tiny muted">Couldn\'t check what you sent. Pull to refresh.</span>' : "") +
     '<div class="wlc-row"><button type="button" class="btn sm" data-act="wlcAvail">' + (mine && mine.avail ? "Change availability" : "Set availability") + '</button>' +
-    '<button type="button" class="btn sm ghost" data-act="wlcLines">Line-up ideas' + (lines.length ? " (" + lines.length + ")" : "") + "</button></div>" +
+    '<button type="button" class="btn sm ghost" data-act="wlcLines">Line-up ideas' + (lines.length ? " (" + lines.length + ")" : "") + "</button>" + (window.WL && WL.limitsSheet ? '<button type="button" class="btn sm ghost" data-act="wllimits" data-v="' + t + '">Limits left</button>' : "") + "</div>" +
     '<span class="wlc-lock">🔒 Sealed: only you can see this until Sunday 3 PM. The Club Lead can\'t see it either.</span></div>';
 }
 function leadBlock() {
   if (!isLeadish()) return "";
   var d = matchDay(); if (!d) return "";
   if (now() >= at(addDays(d, 1), 0, 0)) return "";
-  if (!revealed(d)) return '<div class="card wlc"><span class="wlc-k">Match day · ' + esc(dayLabel(d)) + '</span><b class="wlc-t">Match suggestions open at 3 PM</b><span class="small muted">Captains\' availability and line-up ideas stay sealed until then, for you too. ' + esc(left(openAt(d) - now())) + " to go.</span><div class=\"wlc-row\"><button type=\"button\" class=\"btn sm ghost\" data-act=\"wlgo\" data-v=\"courts\">Court board</button></div></div>";
+  if (!revealed(d)) return '<div class="card wlc"><span class="wlc-k">Match day · ' + esc(dayLabel(d)) + '</span><b class="wlc-t">Match suggestions open at 3 PM</b><span class="small muted">Captains\' availability and line-up ideas stay sealed until then, for you too. ' + esc(left(openAt(d) - now())) + " to go.</span><div class=\"wlc-row\"><button type=\"button\" class=\"btn sm ghost\" data-act=\"wlgo\" data-v=\"tracker\">Today\'s matches</button></div></div>";
   var r = suggestions(d), n = r.queue ? r.queue.length : 0;
-  return '<div class="card wlc"><span class="wlc-k">Match day · ' + esc(dayLabel(d)) + '</span><b class="wlc-t">' + (n ? n + " legal match" + (n === 1 ? "" : "es") + " ready for the courts" : "No legal matches to suggest right now") + '</b><span class="small muted">Built from ' + (ATT[d] ? "today's check-in" : "the captains' lists") + ". Never a walkover, never a rule broken.</span>" +
-    '<div class="wlc-row"><button type="button" class="btn sm" data-act="wlgo" data-v="courts">Court board</button><button type="button" class="btn sm ghost" data-act="wlcPlan" data-v="' + d + '">Match plan</button></div></div>';
+  return '<div class="card wlc"><span class="wlc-k">Match day · ' + esc(dayLabel(d)) + '</span><b class="wlc-t">' + (n ? n + " legal match" + (n === 1 ? "" : "es") + " possible right now" : "No legal matches possible right now") + '</b><span class="small muted">Built from ' + (ATT[d] ? "today's check-in" : "the captains' lists") + ". Never a walkover, never a rule broken.</span>" +
+    '<div class="wlc-row"><button type="button" class="btn sm" data-act="wlgo" data-v="tracker">Today\'s matches</button></div></div>';
+}
+/* captains' notes on later Sundays: s = sure, m = 50-50, u = not sure (or not set), x = can't come */
+var LATER = { s: { n: "Sure", w: 1 }, m: { n: "50-50", w: 0.5 }, u: { n: "Not sure", w: 0.75 }, x: { n: "Can't come", w: 0 } };
+function laterDays(d) { try { return WL.sundays().filter(function (x) { return x > d; }); } catch (e) { return []; } }
+function urgency(d) {
+  var rest = laterDays(d), o = {}; if (!rest.length) return o;
+  Object.keys(AV || {}).forEach(function (t) { var lt = AV[t] && AV[t].later || {}; Object.keys(lt).forEach(function (p) { var e = 0; rest.forEach(function (x) { e += (LATER[(lt[p] || {})[x]] || LATER.u).w; }); o[p] = e <= 0.01 ? 2 : e < rest.length * 0.6 ? 1 : 0; }); });
+  return o;
 }
 function captainCard() {
   try { css(); ensure(); return captainBlock() + leadBlock(); } catch (e) { console.warn("league-captain", e); return ""; }
@@ -314,10 +344,15 @@ function availSheet() {
   var sq = squads()[t] || [], mine = MYAV[d] && MYAV[d].avail ? MYAV[d].avail : null;
   if (!sq.length) return toast("Your December squad isn't set yet. Ask the Club Lead.");
   var opts = sq.map(function (p) { return { v: p, l: esc(pname(p)) + (sex(p) === "f" ? ' <small class="muted">(woman)</small>' : "") }; });
-  openSheet("Who can play · " + dayLabel(d), '<p class="small" style="margin:0 0 8px">Tick everyone who can play on Sunday from 3 PM. Players you leave unticked won\'t be put in any match.</p><p class="small muted" style="margin:0 0 10px">You can change this until ' + dueTxt(d) + '. Only you can see it until Sunday 3 PM.</p>' + checks("av", opts, mine || []), function (f) {
+  var rest = laterDays(d), prev = (MYAV[d] && MYAV[d].later) || (MYPREV && MYPREV.later) || {};
+  var lat = !rest.length ? "" : '<div class="wlc-h" style="margin-top:14px">Later Sundays</div><p class="small muted" style="margin:0 0 8px">Optional. How likely is each player to come? Players who will miss later Sundays get their matches first today.</p>' + sq.map(function (p) {
+    return '<div class="wlc-lat"><b>' + esc(pname(p)) + "</b>" + rest.map(function (x) { var v = (prev[p] || {})[x] || "u"; return '<label><small>' + esc(dayLabel(x).replace(/^Sun(day)? /, "")) + '</small><select name="lt_' + p + "_" + x + '">' + ["s", "m", "u", "x"].map(function (k) { return '<option value="' + k + '"' + (k === v ? " selected" : "") + ">" + LATER[k].n + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>";
+  }).join("");
+  openSheet("Who can play · " + dayLabel(d), '<p class="small" style="margin:0 0 8px">Tick everyone who can play on Sunday from 3 PM. Players you leave unticked won\'t be put in any match.</p><p class="small muted" style="margin:0 0 10px">You can change this until ' + dueTxt(d) + '. Only you can see it until Sunday 3 PM.</p>' + checks("av", opts, mine || []) + lat, function (f) {
     if (now() >= dueAt(d)) return "This list closed at " + dueTxt(d) + ".";
-    var av = picked(f, "av").filter(function (p) { return sq.indexOf(p) >= 0; });
-    return FS.doc("dlAvail/" + d + "_" + t).set({ date: d, team: t, avail: av, at: sv() }).then(function () { MYAV[d] = { date: d, team: t, avail: av }; return "Sent: " + av.length + " of " + sq.length + " available. Sealed until Sunday 3 PM."; }, function (e) { throw { userMsg: e && e.code === "permission-denied" ? "The list has closed, or you're not this team's captain." : "Couldn't save. Check the internet and try again." }; });
+    var av = picked(f, "av").filter(function (p) { return sq.indexOf(p) >= 0; }), later = {};
+    sq.forEach(function (p) { rest.forEach(function (x) { var el = f.querySelector('select[name="lt_' + p + "_" + x + '"]'), v = el ? el.value : "u"; if (v && v !== "u") { later[p] = later[p] || {}; later[p][x] = v; } }); });
+    return FS.doc("dlAvail/" + d + "_" + t).set({ date: d, team: t, avail: av, later: later, at: sv() }).then(function () { MYAV[d] = { date: d, team: t, avail: av, later: later }; return "Sent: " + av.length + " of " + sq.length + " available. Sealed until Sunday 3 PM."; }, function (e) { throw { userMsg: e && e.code === "permission-denied" ? "The list has closed, or you're not this team's captain." : "Couldn't save. Check the internet and try again." }; });
   }, { save: mine ? "Update" : "Send" });
 }
 function linesSheet() {
