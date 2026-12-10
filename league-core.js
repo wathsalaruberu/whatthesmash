@@ -187,16 +187,16 @@ function slots(pair, cat) { var k = pairKey(pair[0], pair[1]); return fxList().f
 function left(pair, cat) { return slots(pair, cat).filter(function (f) { return !LIVE[f.status]; }).length; }
 
 /* ---------- attendance ---------- */
-/* points (whole points, not eighths) a team earned for turning up on a Sunday.
-   10 Dec: a player counts only if they actually played at least one match that day (walkovers don't count). */
+/* players who played at least one match on a day (used for checks, not for points) */
 function playedOn(date) {
   var o = {};
   fxList().forEach(function (f) { if (f.status !== "PLAYED" || f.date !== date || !f.side) return; Object.keys(f.side).forEach(function (t) { (f.side[t] || []).forEach(function (id) { o[id] = 1; }); }); });
   return o;
 }
+/* points (whole points, not eighths) a team earned for turning up on a Sunday: everyone marked present counts, played or not (her rule, 10 Dec) */
 function attCount(date, team) {
   if (!SUBS.length) start();
-  var pr = playedOn(date), m = 0, w = 0;
+  var a = ST.ATT[date], pr = a && a.present || {}, m = 0, w = 0;
   squads()[team].forEach(function (id) { if (pr[id]) { if (gender(id) === "m") m++; else if (gender(id) === "f") w++; } });
   return { men: m, women: w };
 }
@@ -258,6 +258,14 @@ function pickResult(q, sun) {
   var day = fxList().filter(function (f) { return f.status === "PLAYED" && f.date === sun && f.pair; });
   if (!day.length) return null;
   var v = [0, 0], what;
+  if (q.k === "top" && q.ot) {
+    /* 10 Dec: which team scores the most points of a kind that day (all four teams). Level at the top = void. */
+    var kt = q.kind === "tot" ? null : q.kind; what = kt ? CAT[kt].n + " points" : "match points";
+    var vv = q.ot.map(function () { return 0; });
+    day.forEach(function (f) { if (kt && f.cat !== kt) return; q.ot.forEach(function (t, i) { if (f.res && f.res[t] != null && f.pair.indexOf(t) >= 0) vv[i] += +f.res[t] || 0; }); });
+    var mx = Math.max.apply(null, vv), at = vv.filter(function (x) { return x === mx; }).length, ii = mx > 0 && at === 1 ? vv.indexOf(mx) : -1;
+    return { i: ii, v: vv.map(function (x) { return x / 8; }), why: q.ot.map(function (t, i) { return F.tname(t) + " " + fmt(vv[i]); }).join(" · ") + " " + what + (ii < 0 ? (mx > 0 ? " (level at the top, void)" : " (none played, void)") : "") };
+  }
   if (q.k === "tvt" && q.ot) {
     var kc = q.kind === "tot" ? null : q.kind;
     what = kc ? CAT[kc].n + " points" : "fixture points";
