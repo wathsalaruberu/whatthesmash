@@ -458,12 +458,12 @@ function qCard(wk, q, inPicks) {
   var ph = phase(wk), w = win(wk), t = now(), a = ans(q.id), sc = SC[wk], key = sc && sc.key ? sc.key[q.id] : undefined, res = sc && sc.res ? sc.res[q.id] : undefined;
   var pick = q.t === "pick", locked = ph !== "open" || (pick ? t >= w.lock : !!a), own = ownOnly(q), sel = a ? a.i : null;
   var right = pick ? res : key;
-  var h = '<div class="wg-q"><span class="tag">' + (pick ? (q.k === "cmp" ? "Player v player" : "Team v team") : q.t === "stat" ? "This season" : q.t === "club" ? "Our league" : "Badminton") + '</span><div class="qt">' + esc(q.q) + '</div><div class="wg-ops">';
+  var h = '<div class="wg-q"><span class="tag">' + (pick ? (q.k === "cmp" ? "Player v player" : q.k === "top" ? "Pick a team" : "Team v team") : q.t === "stat" ? "This season" : q.t === "club" ? "Our league" : "Badminton") + '</span><div class="qt">' + esc(q.q) + '</div><div class="wg-ops">';
   q.o.forEach(function (o, i) {
     var cls = "wg-op", dis = locked || (own && q.ot[i] !== own);
     if (sel === i) cls += " on";
     if (ph === "scored" && right != null && right >= 0) { if (i === right) cls += " ok"; else if (a && a.i === i) cls += " bad"; }
-    var lead2 = q.op ? av(q.op[i]) : q.ot && q.k === "tvt" ? '<i class="sw" style="background:' + tdef(q.ot[i]).color + '"></i>' : '<i class="dot"></i>';
+    var lead2 = q.op ? av(q.op[i]) : q.ot && (q.k === "tvt" || q.k === "top") ? '<i class="sw" style="background:' + tdef(q.ot[i]).color + '"></i>' : '<i class="dot"></i>';
     h += '<button type="button" class="' + cls + '" data-act="gans" data-id="' + esc(q.id) + '" data-v="' + i + '"' + (dis ? " disabled" : "") + ">" + lead2 + "<span>" + esc(o) + "</span></button>";
   });
   h += "</div>";
@@ -472,7 +472,7 @@ function qCard(wk, q, inPicks) {
     var mark = a && a.i === -2 ? '<span class="wg-res bad">Out of time</span>' : !a || a.i == null || a.i < 0 ? '<span class="wg-res void">' + (a && a.i === -1 ? "Skipped" : "Not answered") + "</span>" : right == null || right < 0 ? '<span class="wg-res void">Void · no points</span>' : a.i === right ? '<span class="wg-res ok">Right · +5</span>' : '<span class="wg-res bad">Not this time</span>';
     foot = mark;
   } else if (pick) {
-    foot = (own ? "Your team is in this pick: back your team or skip." : q.k === "cmp" ? "Void if it's level." : "Void if it's level.") + (locked ? "" : ' <button type="button" class="wg-skip' + (a && a.i === -1 ? " on" : "") + '" data-act="gans" data-id="' + esc(q.id) + '" data-v="-1">Skip</button>');
+    foot = (own ? "Your team is in this pick: back your team or skip." : q.k === "top" ? "Void if two teams tie for the most. A void pick counts as right for everyone who answered." : "Void if it's level.") + (locked ? "" : ' <button type="button" class="wg-skip' + (a && a.i === -1 ? " on" : "") + '" data-act="gans" data-id="' + esc(q.id) + '" data-v="-1">Skip</button>');
   } else if (a) foot = '<span class="wg-lock">Locked in</span>';
   if (foot) h += '<div class="wg-foot">' + foot + "</div>";
   return h + "</div>";
@@ -667,11 +667,13 @@ function statPool(wk, r) {
   var wt = wom.slice().sort(function (a, b) { return pl[b].k.WS.pts - pl[a].k.WS.pts; }); if (wt.length > 1 && pl[wt[0]].k.WS.pts > pl[wt[1]].k.WS.pts) add("s-ws-top", "Who topped the " + mon + " women's singles table?", wt.slice(0, 4).map(pname), []);
   return out;
 }
+/* 10 Dec: simple picks, one per kind, all four teams as answers (no more "Team A v Team B") */
+var TOPQ = { ms: "the most men's singles points", md: "the most men's doubles points", ws: "the most women's singles points", xd: "the most mixed doubles points", tot: "the most match points in total" };
 function pickPool(wk, r) {
-  var sq = squads(), ts = decTeams(), out = [], sun = addDays(wk, 2);
-  ts.forEach(function (a, i) { ts.slice(i + 1).forEach(function (b) { Object.keys(KINDS).forEach(function (k) {
-    out.push({ id: "p-" + k + "-" + a + "-" + b, t: "pick", k: "tvt", kind: k, q: tname(a) + " v " + tname(b) + ": who earns " + KINDS[k] + " this Sunday?", o: [tname(a), tname(b)], ot: [a, b], sun: sun });
-  }); }); });
+  var sq = squads(), ts = decTeams(), out = [], sun = addDays(wk, 2), su = window.WL && WL.sundays ? WL.sundays() : [], dn = su.indexOf(sun) + 1, dl = dn > 0 ? "on Day " + dn + " (Sunday " + (+sun.slice(8)) + " Dec)" : "this Sunday";
+  Object.keys(TOPQ).forEach(function (k) {
+    out.push({ id: "p4-" + k, t: "pick", k: "top", kind: k, q: "Which team will score " + TOPQ[k] + " " + dl + "?", o: ts.map(tname), ot: ts.slice(), sun: sun });
+  });
   return out;
   var men = {}, wom = {}; ts.forEach(function (t) { men[t] = (sq[t] || []).filter(function (id) { return lineOf(id) === "m"; }); wom[t] = (sq[t] || []).filter(function (id) { return lineOf(id) === "w"; }); });
   function cmp(x, y, a, b, what) { out.push({ id: "p-cm-" + [x, y].sort().join("-"), t: "pick", k: "cmp", cat: what, q: "Who earns more " + (what === "WS" ? "women's" : "men's") + " singles points this Sunday: " + pname(x) + " or " + pname(y) + "?", o: [pname(x), pname(y)], ot: [a, b], op: [x, y], sun: sun }); }
@@ -692,7 +694,7 @@ function generate(wk, salt) {
   var fb = facts().map(function (f) { var ord = shuffle([0, 1, 2, 3], r); return { id: f[0], t: "fact", q: f[1], o: ord.map(function (i) { return f[2][i]; }), a: ord.indexOf(0) }; });
   var st = seasonPool(wk, r).map(function (s) { var ord = shuffle(s.o.map(function (_, i) { return i; }), r); return { id: s.id, t: "stat", q: s.q, o: ord.map(function (i) { return s.o[i]; }), a: ord.indexOf(0), subj: s.subj }; });
   var cl = clubQs().map(function (f) { var ord = shuffle([0, 1, 2, 3], r); return { id: f[0], t: "club", q: f[1], o: ord.map(function (i) { return f[2][i]; }), a: ord.indexOf(0) }; });
-  var pk = pickPool(wk, r), tvt = pk.filter(function (q) { return q.k === "tvt"; }), pvp = pk.filter(function (q) { return q.k === "cmp"; });
+  var pk = pickPool(wk, r), tvt = pk.filter(function (q) { return q.k === "tvt" || q.k === "top"; }), pvp = pk.filter(function (q) { return q.k === "cmp"; });
   var used = usedFacts(wk);
   Object.keys(sq).forEach(function (t) {
     var LD = lead(), ppl = shuffle(sq[t].filter(function (id) { return id !== LD; }), r), taken = {};
@@ -705,7 +707,8 @@ function generate(wk, salt) {
       function take(list, n, ok) { for (var i = 0; i < list.length && n > 0; i++) { var q = list[i]; if (taken[q.id] || (ok && !ok(q))) continue; taken[q.id] = 1; mine.push(q); n--; } return n; }
       var notMe = function (q) { return !(q.subj || []).length || q.subj.indexOf(pid) < 0; };
       var notMeP = function (q) { return !q.op || q.op.indexOf(pid) < 0; };
-      var m1 = take(TV, 4); if (m1) warn.push(pname(pid) + ": only " + (4 - m1) + " match picks");
+      /* everyone may get the same match picks: 4 of the 5, in their own order */
+      var TV1 = shuffle(TV.slice(), r).slice(0, 4); TV1.forEach(function (q) { mine.push(q); }); if (TV1.length < 4) warn.push(pname(pid) + ": only " + TV1.length + " match picks");
       var s1 = take(ST, 2, notMe); if (s1) { s1 = take(CL, s1); warn.push(pname(pid) + ": not enough this-season questions, used league questions instead"); }
       var c1 = take(CL, 2); if (c1) { c1 = take(F, c1); warn.push(pname(pid) + ": not enough league questions, used facts instead"); }
       var f1 = take(F, 2); if (f1) warn.push(pname(pid) + ": not enough facts");
