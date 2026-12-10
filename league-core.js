@@ -217,6 +217,18 @@ function appPts(team) {
   return Math.min(APPCAP, tot);
 }
 
+/* trivia and bauble parts of the app points (Board shows them in separate columns) */
+function appSplit(team) {
+  var tr = 0, bb = 0;
+  Object.keys(ST.SC).forEach(function (wk) {
+    var d = ST.SC[wk]; if (!d || !(d.dec || String(wk).indexOf(SK) === 0)) return;
+    var v = d.teams && d.teams[team]; if (v == null) return;
+    if (typeof v === "number") { tr += v; return; }
+    var b0 = typeof v.baub === "number" ? v.baub : 0; bb += b0; tr += (typeof v.tot === "number" ? v.tot : 0) - b0;
+  });
+  return { triv: tr, baub: bb };
+}
+
 /* ---------- standings ---------- */
 function standings() {
   return memo("st", function () {
@@ -238,7 +250,7 @@ function standings() {
       });
     });
     seasonSundays().forEach(function (d) { TEAMS.forEach(function (t) { tm[t].att += attendancePts(d, t); }); });
-    TEAMS.forEach(function (t) { var x = tm[t]; x.app = appPts(t); x.fxPts = x.fx / 8; x.total = x.fx / 8 + x.att + x.app; x.fxShow = fmt(x.fx); x.totalShow = fmtN(x.total); });
+    TEAMS.forEach(function (t) { var x = tm[t]; x.app = appPts(t); var sp0 = appSplit(t); x.triv = sp0.triv; x.baub = sp0.baub; x.fxPts = x.fx / 8; x.total = x.fx / 8 + x.att + x.app; x.fxShow = fmt(x.fx); x.totalShow = fmtN(x.total); });
     function rank(list, f) { list.sort(function (a, b) { return f(b) - f(a) || (b.w || 0) - (a.w || 0); }); var r = 0, prev = null; list.forEach(function (x, i) { var v = f(x); if (prev === null || v !== prev) r = i + 1; x.rk = r; prev = v; }); return list; }
     var teams = rank(TEAMS.map(function (t) { return tm[t]; }), function (x) { return x.total; });
     var ms = rank(Object.keys(ind).map(function (k) { return ind[k]; }).filter(function (x) { return x.g === "m" && (x.mp || sq[x.team].indexOf(x.id) >= 0); }), function (x) { return x.e; });
@@ -285,7 +297,7 @@ window.WL = {
   cat: CAT, CATS: CATS, TEAMS: TEAMS, QUOTA: QUOTA, PTS: PTS, CAPS: CAPS, SUNDAYS: SUNDAYS, TZ: TZ,
   pts: pts, judge: judge, validScore: validScore, kindOf: kindOf,
   caps: CAPS, capOf: capOf, usage: usage, msMet: msMet, msPlayed: msPlayed, check: check,
-  attendancePts: attendancePts, attCount: attCount, playedOn: playedOn, dayFinal: dayFinal, attendanceFor: attendanceFor, appPts: appPts,
+  attendancePts: attendancePts, attCount: attCount, playedOn: playedOn, dayFinal: dayFinal, attendanceFor: attendanceFor, appPts: appPts, appSplit: appSplit,
   standings: standings, pickResult: pickResult,
   pairKey: pairKey, pairs: pairs, fid: fid, slots: slots, left: left, squads: squads, teamOf: teamOf, gender: gender, men: men, women: women, sundays: seasonSundays,
   fmt: fmt, fmtN: fmtN, slDate: slDate, now: nowMs,
