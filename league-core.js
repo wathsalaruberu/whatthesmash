@@ -187,13 +187,21 @@ function slots(pair, cat) { var k = pairKey(pair[0], pair[1]); return fxList().f
 function left(pair, cat) { return slots(pair, cat).filter(function (f) { return !LIVE[f.status]; }).length; }
 
 /* ---------- attendance ---------- */
-/* points (whole points, not eighths) a team earned for turning up on a Sunday */
+/* points (whole points, not eighths) a team earned for turning up on a Sunday.
+   10 Dec: a player counts only if they actually played at least one match that day (walkovers don't count). */
+function playedOn(date) {
+  var o = {};
+  fxList().forEach(function (f) { if (f.status !== "PLAYED" || f.date !== date || !f.side) return; Object.keys(f.side).forEach(function (t) { (f.side[t] || []).forEach(function (id) { o[id] = 1; }); }); });
+  return o;
+}
 function attCount(date, team) {
   if (!SUBS.length) start();
-  var a = ST.ATT[date], pr = a && a.present || {}, m = 0, w = 0;
+  var pr = playedOn(date), m = 0, w = 0;
   squads()[team].forEach(function (id) { if (pr[id]) { if (gender(id) === "m") m++; else if (gender(id) === "f") w++; } });
   return { men: m, women: w };
 }
+/* a day's results are final once the Club Lead confirms the day. Day 1 (6 Dec) was before this step and counts as confirmed. */
+function dayFinal(date) { var a = ST.ATT[date]; return !!date && (date < "2026-12-13" || !!(a && a.confirmed)); }
 function attendanceFor(c) { return 3 * (Math.min(3, c.men) + Math.min(1, c.women)); }
 function attendancePts(date, team) { return attendanceFor(attCount(date, team)); }
 
@@ -269,7 +277,7 @@ window.WL = {
   cat: CAT, CATS: CATS, TEAMS: TEAMS, QUOTA: QUOTA, PTS: PTS, CAPS: CAPS, SUNDAYS: SUNDAYS, TZ: TZ,
   pts: pts, judge: judge, validScore: validScore, kindOf: kindOf,
   caps: CAPS, capOf: capOf, usage: usage, msMet: msMet, msPlayed: msPlayed, check: check,
-  attendancePts: attendancePts, attCount: attCount, attendanceFor: attendanceFor, appPts: appPts,
+  attendancePts: attendancePts, attCount: attCount, playedOn: playedOn, dayFinal: dayFinal, attendanceFor: attendanceFor, appPts: appPts,
   standings: standings, pickResult: pickResult,
   pairKey: pairKey, pairs: pairs, fid: fid, slots: slots, left: left, squads: squads, teamOf: teamOf, gender: gender, men: men, women: women, sundays: seasonSundays,
   fmt: fmt, fmtN: fmtN, slDate: slDate, now: nowMs,
