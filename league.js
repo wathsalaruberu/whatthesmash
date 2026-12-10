@@ -33,7 +33,7 @@ function css() {
     ".dlg-sec>h3{margin:4px 2px 0;font-weight:800;font-size:18px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:baseline;gap:8px}",
     ".dlg-sec>h3 small{font-size:12px;font-weight:700;color:var(--sub)}",
     ".dlg-card{background:var(--surface);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;overflow-x:auto}",
-    ".dlg-hero{border-radius:22px;padding:16px;background:linear-gradient(135deg,rgba(255,23,79,.22),rgba(192,44,255,.22)),var(--surface);display:flex;flex-direction:column;gap:6px}",
+    ".dlg-hero{border-radius:22px;padding:16px;background:var(--surface);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}",
     ".dlg-hero b{font-size:19px;font-weight:900;font-style:italic;letter-spacing:-.02em}",
     ".dlg-hero span{color:var(--sub);font-size:13px}",
     ".dlg-tbl{width:100%;border-collapse:collapse;font-size:13.5px}",
@@ -121,6 +121,8 @@ function css() {
     ".dlg-sx button.on{color:#0a0a14;background:var(--lime)}",
     ".dlg-tbl tr.np td{color:var(--dim);font-weight:600}",
     ".dlg-tbl tr.nph td{color:var(--sub);font-size:10px;letter-spacing:.04em;text-transform:uppercase;font-weight:800;text-align:left;padding-top:14px}",
+    ".dlg-prov{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px;font-style:normal}",
+    ".dlg-next .t small{color:var(--sub)}",
     ".dlg-pday{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;background:var(--surface);border:0;color:var(--ink)}",
     ".dlg-pday .dt{display:flex;flex-direction:column;align-items:center;min-width:42px;font-size:11px;font-weight:800;color:var(--sub);line-height:1.1}",
     ".dlg-pday .dt b{font-size:20px;color:#fff;font-weight:900}",
@@ -165,13 +167,14 @@ function tablesBody() {
   if (tab === "teams") {
   h += '<div class="dlg-sec"><h3>Team table<small>' + played().length + " played</small></h3><div class=\"dlg-card dlg-nocard\"><table class=\"dlg-tbl dlg-tt\"><colgroup><col style=\"width:40%\"><col style=\"width:18%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:18%\"></colgroup><tr><th>Team</th><th>Match<br>pts</th><th>Turn-<br>up</th><th>Trivia</th><th>Total</th></tr>" +
     st.teams.map(function (x, i) { return '<tr class="' + (i === 0 && x.total > 0 ? "top" : "") + '"><td' + tstrip(x.team) + '><span class="dlg-rk">' + x.rk + "</span><b>" + esc(tname(x.team)) + "</b></td><td>" + x.fxShow + "</td><td>" + x.att + "</td><td>" + WL.fmtN(x.app) + '</td><td class="tot">' + x.totalShow + "</td></tr>"; }).join("") + "</table></div></div>";
-  h += '<span class="dlg-note">Total = match points + turn-up points + trivia points. Points are exact: 4.125 means 4⅛.</span>';
+  var od = openDays();
+  h += '<span class="dlg-note">Total = match points + turn-up points + trivia points. Points are exact: 4.125 means 4⅛.' + (od.length ? " Includes " + od.map(function (d) { return "Day " + (WL.sundays().indexOf(d) + 1); }).join(" and ") + ": provisional until the Club Lead confirms the day." : "") + "</span>";
   var pl = played(), n = MOREPUB ? pl.length : 5;
   if (pl.length) h += '<div class="dlg-sec"><h3>Latest results<small>' + pl.length + ' played</small></h3><div class="dlg-card">' + pl.slice(0, n).map(function (f) { return resRow(f, false); }).join("") + (pl.length > 5 ? '<button type="button" class="dlg-more" data-act="wlmore" data-v="pub">' + (MOREPUB ? "Show fewer" : "Show all " + pl.length) + "</button>" : "") + "</div></div>";
   }
   function race(list, title, empty) {
     var rows = list.filter(function (x) { return x.mp > 0; }), rest = list.filter(function (x) { return !x.mp; }).sort(function (a, b) { return a.team < b.team ? -1 : a.team > b.team ? 1 : pname(a.id).localeCompare(pname(b.id)); });
-    var row = function (x, i, np) { return '<tr class="' + (np ? "np" : i === 0 ? "top" : "") + '"><td' + tstrip(x.team) + '><span class="dlg-rk">' + (np ? "" : x.rk) + '</span><span class="dlg-pl">' + av(x.id) + esc(pname(x.id)) + '</span></td><td>' + (np ? "–" : x.mp) + "</td><td>" + (np ? "–" : x.w) + '</td><td class="tot">' + (np ? "–" : x.show) + "</td></tr>"; };
+    var row = function (x, i, np) { return '<tr class="' + (np ? "np" : i === 0 ? "top" : "") + '"><td' + tstrip(x.team) + '><span class="dlg-rk">' + (np ? "" : x.rk) + '</span><span class="dlg-pl">' + av(x.id) + esc(pname(x.id)) + tlg(x.team) + '</span></td><td>' + (np ? "–" : x.mp) + "</td><td>" + (np ? "–" : x.w) + '</td><td class="tot">' + (np ? "–" : x.show) + "</td></tr>"; };
     return '<div class="dlg-sec"><h3>' + title + "<small>Singles played only</small></h3><div class=\"dlg-card dlg-nocard\">" + (rows.length || rest.length ? '<table class="dlg-tbl dlg-tt"><colgroup><col style="width:52%"><col style="width:15%"><col style="width:13%"><col style="width:20%"></colgroup><tr><th>Player</th><th>Played</th><th>Won</th><th>Points</th></tr>' + (rows.length ? "" : '<tr class="nph"><td colspan="4">' + empty + "</td></tr>") + rows.map(function (x, i) { return row(x, i, false); }).join("") + (rest.length ? '<tr class="nph"><td colspan="4">Not played yet · ' + rest.length + "</td></tr>" + rest.map(function (x, i) { return row(x, i, true); }).join("") : "") + "</table>" : '<span class="dlg-note">' + empty + "</span>") + "</div></div>";
   }
   if (tab === "teams") h += triviaWeeks();
@@ -179,7 +182,7 @@ function tablesBody() {
   h += '<div class="dlg-sx"><button type="button" class="' + (SEX === "m" ? "on" : "") + '" data-act="wlsex" data-v="m">Men</button><button type="button" class="' + (SEX === "f" ? "on" : "") + '" data-act="wlsex" data-v="f">Women</button></div>';
   h += SEX === "f" ? race(st.ws, "Women's Singles race", "No women's singles played yet.") : race(st.ms, "Men's Singles race", "No men's singles played yet.");
   }
-  function tt(list, title) { return '<div class="dlg-sec"><h3>' + title + "<small>Team totals</small></h3><div class=\"dlg-card\"><table class=\"dlg-tbl\"><tr><th>Team</th><th>Points</th></tr>" + list.map(function (x, i) { return '<tr class="' + (i === 0 && x.e > 0 ? "top" : "") + '"><td><span class="dlg-rk">' + x.rk + '</span><span class="dlg-tn">' + tlg(x.team) + esc(tname(x.team)) + '</span></td><td class="tot">' + x.show + "</td></tr>"; }).join("") + "</table></div></div>"; }
+  function tt(list, title) { if (!list.some(function (x) { return x.e > 0; }) && !played().some(function (f) { return f.cat === (title.indexOf("Mixed") === 0 ? "xd" : "md"); })) return '<div class="dlg-sec"><h3>' + title + '<small>Team totals</small></h3><span class="dlg-note">No ' + title.toLowerCase() + ' played yet.</span></div>'; return '<div class="dlg-sec"><h3>' + title + "<small>Team totals</small></h3><div class=\"dlg-card\"><table class=\"dlg-tbl\"><tr><th>Team</th><th>Points</th></tr>" + list.map(function (x, i) { return '<tr class="' + (i === 0 && x.e > 0 ? "top" : "") + '"><td><span class="dlg-rk">' + x.rk + '</span><span class="dlg-tn">' + tlg(x.team) + esc(tname(x.team)) + '</span></td><td class="tot">' + x.show + "</td></tr>"; }).join("") + "</table></div></div>"; }
   if (tab === "doubles") {
   h += tt(st.md, "Men's Doubles");
   h += tt(st.xd, "Mixed Doubles");
@@ -202,7 +205,6 @@ function tablesOnly() {
   if (!WL.ready()) return h + loading() + "</div>";
   if (!fxAll().length) return h + '<div class="empty">The December fixtures haven\'t been set up yet.</div></div>';
   h += tablesBody();
-  if (lead()) h += '<button type="button" class="dlg-link" data-act="wlgo" data-v="desk"><span>Results desk<small>Record matches and attendance</small></span><b>›</b></button>';
   return h + "</div>";
 }
 function tablesView() { return hdr("December League", true) + tablesOnly(); }
@@ -243,8 +245,8 @@ function attFold() {
   var date = ATTDATE || (ATTDATE = defSunday()), saved = WL.state.ATT[date], d = attDraft(date);
   var dirty = JSON.stringify(sortObj(d)) !== JSON.stringify(sortObj(saved && saved.present || {}));
   if (ATTOPEN || !saved || dirty) return attBox();
-  var sq = WL.squads(), parts = TEAMS.map(function (t) { var m = 0, w = 0; sq[t].forEach(function (id) { if (d[id]) { if (WL.gender(id) === "m") m++; else if (WL.gender(id) === "f") w++; } }); return esc(tname(t)) + " " + WL.attendanceFor({ men: m, women: w }); });
-  return '<button type="button" class="dlg-fold" data-act="wlattopen"><span><b>Attendance · ' + esc(dLabel(date)) + ' saved</b><small>' + parts.join(" · ") + ' pts</small></span><i>Edit ›</i></button>';
+  var sq = WL.squads(), parts = TEAMS.map(function (t) { var m = 0, w = 0; sq[t].forEach(function (id) { if (d[id]) { if (WL.gender(id) === "m") m++; else if (WL.gender(id) === "f") w++; } }); return esc(tname(t)) + " " + (m + w); });
+  return '<button type="button" class="dlg-fold" data-act="wlattopen"><span><b>Attendance · ' + esc(dLabel(date)) + ' saved</b><small>' + parts.join(" · ") + ' here</small></span><i>Edit ›</i></button>';
 }
 /* attendance */
 function attDraft(date) { if (!ATTD[date]) { var a = WL.state.ATT[date]; ATTD[date] = Object.assign({}, a && a.present || {}); } return ATTD[date]; }
@@ -253,10 +255,10 @@ function attBox() {
   var dirty = JSON.stringify(sortObj(d)) !== JSON.stringify(sortObj(saved && saved.present || {}));
   var h = '<div class="dlg-sec"><h3>Sunday attendance<small>' + (saved ? (dirty ? "Changed, not saved" : "Saved") : "Not saved yet") + '</small></h3><div class="dlg-card"><div class="dlg-chips">' +
     WL.sundays().map(function (s) { return '<button type="button" class="dlg-chip' + (s === date ? " on" : "") + '" data-act="wlattd" data-v="' + s + '">' + esc(dLabel(s)) + "</button>"; }).join("") + "</div>" +
-    '<span class="dlg-note">Tap everyone who turned up. Each team gets 3 points a man (up to 3) and 3 for a woman (up to 1): 12 at most.</span>';
+    '<span class="dlg-note">Tick everyone who\'s here. Turn-up points go only to players who play at least one match that day: 3 a man (up to 3) and 3 for a woman (up to 1), 12 at most a team.</span>';
   TEAMS.forEach(function (t) {
     var m = 0, w = 0; sq[t].forEach(function (id) { if (d[id]) { if (WL.gender(id) === "m") m++; else if (WL.gender(id) === "f") w++; } });
-    h += '<div class="dlg-side"><div class="dlg-attp">' + tdot(t) + "<span>" + m + (m === 1 ? " man" : " men") + ", " + w + (w === 1 ? " woman" : " women") + " · <b>" + WL.attendanceFor({ men: m, women: w }) + " pts</b></span></div><div class=\"dlg-chips\">" +
+    h += '<div class="dlg-side"><div class="dlg-attp">' + tdot(t) + "<span>" + m + (m === 1 ? " man" : " men") + ", " + w + (w === 1 ? " woman" : " women") + " here</span></div><div class=\"dlg-chips\">" +
       sq[t].map(function (id) { return '<button type="button" class="dlg-chip' + (d[id] ? " on" : "") + '" data-act="wlatt" data-v="' + esc(id) + '">' + esc(pname(id)) + "</button>"; }).join("") + "</div></div>";
   });
   if (saved && ATTOPEN && !dirty) h += '<button type="button" class="dlg-more" data-act="wlattclose">Done</button>';
@@ -267,7 +269,8 @@ function saveAtt() {
   if (!lead()) return;
   var date = ATTDATE, d = sortObj(attDraft(date));
   if (BUSY) return; BUSY = true;
-  fs().doc("dlAtt/" + date).set({ date: date, present: d, at: sv(), by: me() }).then(function () { BUSY = false; ATTOPEN = false; toast("Attendance saved for " + dLabel(date)); redraw(); }, function (e) { BUSY = false; oops(e); });
+  var cf = WL.state.ATT[date] && WL.state.ATT[date].confirmed, doc0 = { date: date, present: d, at: sv(), by: me() }; if (cf) doc0.confirmed = cf;
+  fs().doc("dlAtt/" + date).set(doc0).then(function () { BUSY = false; ATTOPEN = false; toast("Attendance saved for " + dLabel(date)); redraw(); }, function (e) { BUSY = false; oops(e); });
 }
 
 /* record a match */
@@ -386,25 +389,29 @@ function makeFixtures() {
 }
 
 /* a small card for a December Sunday (optional, for the Play tab) */
-function dayCard(date) {
+function dayCard(date, info) {
   css(); WL.start();
   if (!WL.ready()) return "";
+  var su0 = WL.sundays(), k0 = su0.indexOf(date) + 1, p0 = date.split("-"), t0 = today();
+  if (!tkList(date).length && date >= t0) {
+    var inf = info || (F.dayInfo ? F.dayInfo(date) : null) || {};
+    return '<div class="dlg-sec"><h3>' + (date === t0 ? "Today" : "Next day") + '<small>' + (k0 === su0.length ? "Deciding day" : "Day " + k0 + " of " + su0.length) + '</small></h3><div class="dlg-pday dlg-next" style="cursor:default"><span class="dt">Sun<b>' + (+p0[2]) + "</b>" + MON[+p0[1] - 1] + '</span><span class="t"><b>Day ' + k0 + " · Sunday " + (+p0[2]) + " " + MON[+p0[1] - 1] + "</b><small>" + esc((inf.time ? inf.time + (inf.end ? " – " + inf.end : "") : "3:00 pm – 6:00 pm") + " · " + (inf.venue || "Shuttle Arena")) + "</small><small>" + (date === t0 ? "Today's matches start at 3 PM." : "Today's matches open here on the day.") + "</small></span></div>" +
+      (lead() ? '<button type="button" class="btn big" data-act="tkgo" data-v="' + date + '">' + (date === t0 ? "Open today's matches" : "Open Day " + k0 + "'s matches") + "</button>" : "") + "</div>";
+  }
   if (tkList(date).length) return tkBody(date, false) + (lead() ? '<button type="button" class="dlg-link" data-act="wlgo" data-v="tracker" style="margin-top:12px"><span>Full screen<small>For a tablet held sideways</small></span><b>›</b></button>' : "");
-  if (lead() && today() === date) return '<div class="dlg-sec"><h3>Match day<small>' + esc(dLabel(date)) + '</small></h3><button type="button" class="btn big" data-act="wlgo" data-v="tracker">Open today\'s matches</button></div>';
-  var pl = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === date; }), st = WL.standings();
-  return '<div class="dlg-sec"><h3>December League<small>' + esc(dLabel(date)) + " · " + pl.length + " played</small></h3>" + (pl.length ? '<div class="dlg-card">' + pl.map(function (f) { return resRow(f, false); }).join("") + "</div>" : "") +
-    '<button type="button" class="dlg-link" data-act="wlgo" data-v="tables"><span>League tables<small>' + esc(st.teams[0] && st.teams[0].total > 0 ? "Leaders: " + tname(st.teams[0].team) + " " + st.teams[0].totalShow : "No points yet") + "</small></span><b>›</b></button></div>";
+  var pl = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === date; });
+  return '<div class="dlg-sec"><h3>Day ' + k0 + provTag(date) + '<small>' + esc(dLabel(date)) + " · " + pl.length + " played</small></h3>" + (pl.length ? '<div class="dlg-card">' + pl.map(function (f) { return resRow(f, false); }).join("") + "</div>" : "") + "</div>";
 }
 
 /* trivia and app games by weekend, from frozen weekends only. No projections. */
 var TWK = ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25"];
 function triviaWeeks() {
-  var SC = WL.state.SC || {}, done = TWK.filter(function (w) { var d = SC[w]; return d && d.final && d.teams; }), left = TWK.length - done.length;
+  var SC = WL.state.SC || {}, done = TWK.filter(function (w) { var d = SC[w]; return d && d.final && d.teams; }), nw = WL.now(), left = TWK.filter(function (w) { var p = w.split("-"); return nw < Date.UTC(+p[0], +p[1] - 1, +p[2] + 2, 15, 0) - 330 * 60000; }).length;
   var v = function (w, t) { var x = SC[w].teams[t]; return typeof x === "number" ? x : x && typeof x.tot === "number" ? x.tot : 0; };
   var rows = TEAMS.slice().sort(function (a, b) { var sa = 0, sb = 0; done.forEach(function (w) { sa += v(w, a); sb += v(w, b); }); return sb - sa; });
   var h = '<div class="dlg-sec"><h3>Trivia by weekend<small>Up to 32 a weekend</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:32%">' + TWK.map(function () { return '<col style="width:13%">'; }).join("") + '<col style="width:16%"></colgroup><tr><th>Team</th>' + TWK.map(function (w, i) { return "<th>W" + (i + 1) + "</th>"; }).join("") + "<th>Total</th></tr>" +
     rows.map(function (t) { var tot = 0; return "<tr><td" + tstrip(t) + "><b>" + esc(tname(t)) + "</b></td>" + TWK.map(function (w) { if (done.indexOf(w) < 0) return '<td class="z">–</td>'; var x = v(w, t); tot += x; return "<td>" + WL.fmtN(x) + "</td>"; }).join("") + '<td class="tot">' + WL.fmtN(Math.min(128, tot)) + "</td></tr>"; }).join("") + "</table></div>";
-  h += '<span class="dlg-note">Trivia still to play: up to 32 points a weekend, ' + left + (left === 1 ? " weekend" : " weekends") + " left." + (done.length ? "" : " Each weekend shows here once its scores are approved.") + "</span></div>";
+  h += '<span class="dlg-note">Trivia still to play: up to 32 points a weekend, ' + left + (left === 1 ? " weekend" : " weekends") + " left. Each weekend's quiz points show here once it closes on Sunday at 3 PM; its match picks count once that Sunday's results are confirmed.</span></div>";
   return h;
 }
 function dayTopCount(t) { var n = 0; WL.sundays().forEach(function (d) { if (!fxAll().some(function (f) { return f.status === "PLAYED" && f.date === d; })) return; var top = dayTeams(d); if (top[0] && top[0].team === t && top[0].tot > (top[1] ? top[1].tot : -1)) n++; }); return n; }
@@ -427,7 +434,11 @@ function potd(date) {
   if (!L.length || !L[0].w) return [];
   return L.filter(function (z) { return z.w === L[0].w && z.mg === L[0].mg; });
 }
-function potdLine(date) { var P = potd(date); return P.length ? (P.length > 1 ? "Joint Players of the Day: " : "Player of the Day: ") + P.map(function (z) { return pname(z.id); }).join(" & ") : ""; }
+function pnT(id, t) { t = t || teamOfP(id); return pname(id) + (t ? " from " + tname(t) : ""); }
+function potdLine(date) { var P = potd(date); return P.length ? (P.length > 1 ? "Joint Players of the Day: " : "Player of the Day: ") + P.map(function (z) { return pnT(z.id, z.team); }).join(" & ") : ""; }
+function dayFinal(d) { return WL.dayFinal ? WL.dayFinal(d) : true; }
+function provTag(d) { return dayFinal(d) ? "" : '<em class="dlg-prov">Provisional</em>'; }
+function openDays() { return WL.sundays().filter(function (d) { return !dayFinal(d) && fxAll().some(function (f) { return f.status === "PLAYED" && f.date === d; }); }); }
 function pastDays() {
   css(); WL.start();
   if (!WL.ready()) return "";
@@ -436,7 +447,7 @@ function pastDays() {
   if (!su.length) return "";
   return '<div class="dlg"><div class="dlg-sec"><h3>Previous days<small>This season</small></h3>' + su.map(function (d) {
     var all = WL.sundays(), n = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === d; }).length, top = dayTeams(d)[0], p = d.split("-");
-    return '<button type="button" class="dlg-pday" data-act="dayview" data-v="' + d + '"><span class="dt">Sun<b>' + (+p[2]) + "</b>" + MON[+p[1] - 1] + '</span><span class="t"><b>Day ' + (all.indexOf(d) + 1) + "</b><small>" + n + (n === 1 ? " match" : " matches") + " played</small>" + (potdLine(d) ? '<small style="color:var(--gold)">' + esc(potdLine(d)) + "</small>" : "") + (top && top.tot > 0 ? '<span class="w">' + (F.tlogo ? '<img src="' + F.tlogo(top.team) + '" alt="">' : "") + esc(tname(top.team)) + " top team · " + WL.fmtN(top.tot) + " pts</span>" : "") + '</span><b>›</b></button>';
+    return '<button type="button" class="dlg-pday" data-act="dayview" data-v="' + d + '"><span class="dt">Sun<b>' + (+p[2]) + "</b>" + MON[+p[1] - 1] + '</span><span class="t"><b>Day ' + (all.indexOf(d) + 1) + provTag(d) + "</b><small>" + n + (n === 1 ? " match" : " matches") + " played</small>" + (potdLine(d) ? '<small style="color:var(--gold)">' + esc(potdLine(d)) + "</small>" : "") + (top && top.tot > 0 ? '<span class="w">' + (F.tlogo ? '<img src="' + F.tlogo(top.team) + '" alt="">' : "") + esc(tname(top.team)) + " top team · " + WL.fmtN(top.tot) + " pts</span>" : "") + '</span><b>›</b></button>';
   }).join("") + "</div></div>";
 }
 function dayReport(date) {
@@ -444,7 +455,7 @@ function dayReport(date) {
   var h = '<div class="dlg">';
   if (!WL.ready()) return h + loading() + "</div>";
   var all = WL.sundays(), pl = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === date; }).sort(function (a, b) { return (a.recAt || 0) - (b.recAt || 0) || (a.id < b.id ? -1 : 1); }), p = date.split("-");
-  h += '<div class="dlg-hero"><b>Day ' + (all.indexOf(date) + 1) + " · Sunday " + (+p[2]) + " " + MON[+p[1] - 1] + "</b><span>December League · " + pl.length + (pl.length === 1 ? " match" : " matches") + " played</span></div>";
+  h += '<div class="dlg-hero"><b>Day ' + (all.indexOf(date) + 1) + " · Sunday " + (+p[2]) + " " + MON[+p[1] - 1] + "</b><span>December League · " + pl.length + (pl.length === 1 ? " match" : " matches") + " played</span>" + (dayFinal(date) ? "" : '<span style="color:var(--gold)">Provisional until the Club Lead confirms the day.</span>') + "</div>";
   var pd = potd(date);
   if (pd.length) h += '<div class="dlg-sec"><h3>' + (pd.length > 1 ? "Joint Players of the Day" : "Player of the Day") + '<small>Most wins, then points margin</small></h3>' + pd.map(function (z) { return '<div class="dlg-pday" style="cursor:default"><span class="dlg-pl">' + av(z.id) + "</span><span class=\"t\"><b>" + esc(pname(z.id)) + "</b><small>" + esc(tname(z.team)) + " · won " + z.w + " of " + z.n + " · margin " + (z.mg > 0 ? "+" : "") + z.mg + " points</small></span></div>"; }).join("") + "</div>";
   var dt = dayTeams(date);
@@ -467,10 +478,10 @@ function playerBody(pid) {
   var t = teamOfP(pid), g = WL.gender(pid), cats = g === "f" ? ["ws", "xd"] : ["ms", "md", "xd"], k = {};
   cats.forEach(function (c) { k[c] = { n: 0, w: 0, e: 0 }; });
   var mine = fxAll().filter(function (f) { return f.status === "PLAYED" && sideTeam(f, pid); }).sort(byNewest);
-  mine.forEach(function (f) { var tm = sideTeam(f, pid), z = k[f.cat] = k[f.cat] || { n: 0, w: 0, e: 0 }; z.n++; if (wonBy(f, tm)) z.w++; z.e += +(f.res && f.res[tm]) || 0; });
+  mine.forEach(function (f) { var tm = sideTeam(f, pid), z = k[f.cat] = k[f.cat] || { n: 0, w: 0, e: 0 }; z.n++; if (wonBy(f, tm)) z.w++; z.e += (+(f.res && f.res[tm]) || 0) / Math.max(1, (f.side[tm] || []).length); });
   var tot = 0, won = 0; Object.keys(k).forEach(function (c) { tot += k[c].e; won += k[c].w; });
-  h += '<div class="dlg-hero dlg-brand">' + (t && F.tlogo && F.tlogo(t) ? '<img src="' + F.tlogo(t) + '" alt="">' : "") + '<span><b>December League</b><span>' + (t ? esc(tname(t)) + " · " : "Not in a December squad · ") + mine.length + (mine.length === 1 ? " match" : " matches") + " · won " + won + " · " + WL.fmt(tot) + " pts for the team</span></span></div>";
-  h += '<div class="dlg-cats" style="--n:' + cats.length + '">' + cats.map(function (c) { var z = k[c]; return '<div style="--c:' + CATCOL[c] + '"><small>' + c.toUpperCase() + "</small><b>Won " + z.w + "</b><em>Lost " + (z.n - z.w) + "</em><span>+" + WL.fmt(z.e) + " pts</span></div>"; }).join("") + "</div>";
+  h += '<div class="dlg-hero dlg-brand">' + (t && F.tlogo && F.tlogo(t) ? '<img src="' + F.tlogo(t) + '" alt="">' : "") + '<span><b>December League</b><span>' + (t ? esc(tname(t)) + " · " : "Not in a December squad · ") + mine.length + (mine.length === 1 ? " match" : " matches") + " · won " + won + " · " + WL.fmt(tot) + " pts</span></span></div>";
+  h += '<div class="dlg-cats" style="--n:' + cats.length + '">' + cats.map(function (c) { var z = k[c]; return '<div style="--c:' + CATCOL[c] + '"><small>' + c.toUpperCase() + "</small><b>Won " + z.w + "</b><em>Lost " + (z.n - z.w) + "</em><span>+" + WL.fmt(z.e) + " pts</span></div>"; }).join("") + "</div>" + (k.md && k.md.n || k.xd && k.xd.n ? '<span class="dlg-note">Doubles points are shared between the two partners.</span>' : "");
   var st = WL.standings(), race = g === "f" ? st.ws : st.ms, me = race.filter(function (x) { return x.id === pid; })[0];
   if (me && me.mp) h += '<span class="dlg-note">' + (g === "f" ? "Women's" : "Men's") + " Singles race: " + me.rk + (me.rk === 1 ? "st" : me.rk === 2 ? "nd" : me.rk === 3 ? "rd" : "th") + " · " + me.show + " pts from " + me.mp + " played</span>";
   h += '<div class="dlg-sec"><h3>December matches<small>' + mine.length + "</small></h3>" + (mine.length ? '<div class="dlg-card">' + mine.map(function (f) { return resRow(f, false, pid); }).join("") + "</div>" : '<span class="dlg-note">No December matches yet.</span>') + "</div>";
@@ -488,10 +499,10 @@ function teamBody(t) {
   h += '<span class="dlg-note">Plus ' + x.att + " turn-up points and " + WL.fmtN(x.app) + " trivia points.</span></div>";
   var sq = WL.squads()[t] || [], pl = {};
   sq.forEach(function (id) { pl[id] = { id: id, n: 0, w: 0, e: 0 }; });
-  fxAll().forEach(function (f) { if (f.status !== "PLAYED" || f.pair.indexOf(t) < 0) return; (f.side[t] || []).forEach(function (id) { var z = pl[id] = pl[id] || { id: id, n: 0, w: 0, e: 0 }; z.n++; if (wonBy(f, t)) z.w++; z.e += +(f.res && f.res[t]) || 0; }); });
+  fxAll().forEach(function (f) { if (f.status !== "PLAYED" || f.pair.indexOf(t) < 0) return; (f.side[t] || []).forEach(function (id) { var z = pl[id] = pl[id] || { id: id, n: 0, w: 0, e: 0 }; z.n++; if (wonBy(f, t)) z.w++; z.e += (+(f.res && f.res[t]) || 0) / Math.max(1, (f.side[t] || []).length); }); });
   var rows = Object.keys(pl).map(function (id) { return pl[id]; }).sort(function (a, b) { return b.e - a.e || b.w - a.w || pname(a.id).localeCompare(pname(b.id)); });
   h += '<div class="dlg-sec"><h3>Players<small>December</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:52%"><col style="width:15%"><col style="width:13%"><col style="width:20%"></colgroup><tr><th>Player</th><th>Played</th><th>W–L</th><th>Points</th></tr>' +
-    rows.map(function (z) { return '<tr class="' + (z.n ? "" : "np") + '"><td><span class="dlg-pl">' + av(z.id) + esc(pname(z.id)) + "</span></td><td>" + (z.n || "–") + "</td><td>" + (z.n ? z.w + "–" + (z.n - z.w) : "–") + '</td><td class="tot">' + (z.n ? WL.fmt(z.e) : "–") + "</td></tr>"; }).join("") + "</table></div></div>";
+    rows.map(function (z) { return '<tr class="' + (z.n ? "" : "np") + '"><td><span class="dlg-pl">' + av(z.id) + esc(pname(z.id)) + "</span></td><td>" + (z.n || "–") + "</td><td>" + (z.n ? z.w + "–" + (z.n - z.w) : "–") + '</td><td class="tot">' + (z.n ? WL.fmt(z.e) : "–") + "</td></tr>"; }).join("") + "</table></div><span class=\"dlg-note\">Doubles points are shared between the two partners, so players add up to the team's match points. Turn-up and trivia points count for the team only.</span></div>";
   h += '<button type="button" class="dlg-link" data-act="wllimits" data-v="' + t + '"><span>Limits left<small>How many matches each player can still play, by type and by team</small></span><b>›</b></button>';
   var lf = st.left.filter(function (y) { return y.pair.indexOf(t) >= 0; });
   h += '<div class="dlg-sec"><h3>Matches left<small>' + lf.reduce(function (a, y) { return a + y.all; }, 0) + "</small></h3><div class=\"dlg-card dlg-nocard\"><table class=\"dlg-tbl dlg-tt\"><colgroup><col style=\"width:36%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:16%\"></colgroup><tr><th>Against</th><th>MS</th><th>WS</th><th>MD</th><th>XD</th><th>All</th></tr>" +
@@ -731,7 +742,7 @@ function tkCss() {
   if ($("tkcss")) return;
   var c = [
     ".tk-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}",
-    ".tk-hero{border-radius:22px;padding:16px 16px 14px;background:linear-gradient(120deg,rgba(255,23,79,.28),rgba(20,12,40,.2) 55%,rgba(192,44,255,.3)),var(--surface);display:flex;flex-direction:column;gap:4px}",
+    ".tk-hero{border-radius:22px;padding:16px 16px 14px;background:var(--surface);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:4px}",
     ".tk-hero .tk-live{color:#ff4d7d;font-size:11px;font-weight:900}",
     ".tk-live{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,23,79,.18);color:#ff4d7d;font-size:11px;font-weight:900;letter-spacing:.12em}",
     ".tk-live i{width:8px;height:8px;border-radius:50%;background:#ff174f;box-shadow:0 0 0 0 rgba(255,23,79,.7);animation:tkpulse 1.6s infinite}",
@@ -822,7 +833,7 @@ function tkBody(d, full) {
   if (!WL.ready()) return h + loading() + "</div>";
   var su = WL.sundays(), k = su.indexOf(d) + 1, p = d.split("-"), S2 = tkSorted(d), all = S2.done.concat(S2.todo), pres = tkPresent(d);
   var nowMs = Date.now() + (window.__wgSkew || 0), d0 = Date.UTC(+p[0], +p[1] - 1, +p[2]) - 330 * 60000, live = nowMs >= d0 + 15 * 3600000 && nowMs < d0 + 20 * 3600000;
-  h += '<div class="tk-hero">' + (live ? '<span class="tk-live"><i></i>LIVE</span>' : "") + '<small>December edition · Day ' + k + " · Sun " + (+p[2]) + " " + MON[+p[1] - 1] + "</small><b>" + (today() === d ? "Today's matches" : "Matches · " + esc(dLabel(d))) + "</b><span>" + (ro ? "Live from the courts. Scores update as the Club Lead saves them." : "Tap a match to enter the score, change players, give a walkover or move it to a later Sunday.") + "</span></div>";
+  h += '<div class="tk-hero">' + (live ? '<span class="tk-live"><i></i>LIVE</span>' : "") + '<small>December League · Day ' + k + " · Sun " + (+p[2]) + " " + MON[+p[1] - 1] + "</small><b>" + (today() === d ? "Today's matches" : "Matches · " + esc(dLabel(d))) + (S2.done.length ? provTag(d) : "") + "</b><span>" + (ro ? "Live from the courts. Scores update as the Club Lead saves them." : "Tap a match to enter the score, change players, give a walkover or move it to a later Sunday.") + "</span></div>";
   var tp = {}; TEAMS.forEach(function (t) { tp[t] = 0; }); S2.done.forEach(function (f) { f.pair.forEach(function (t) { tp[t] += +(f.res && f.res[t]) || 0; }); });
   h += '<div class="tk-tiles">' + TEAMS.slice().sort(function (x, y) { return tp[y] - tp[x]; }).map(function (t) { return '<div class="tk-tile"><b>' + WL.fmt(tp[t]) + '</b><span class="h">' + (F.tlogo && F.tlogo(t) ? '<img src="' + F.tlogo(t) + '" alt="">' : "") + "<small>" + esc(tname(t)) + "</small></span></div>"; }).join("") + "</div>";
   if (!ro && full) {
@@ -841,6 +852,11 @@ function tkBody(d, full) {
   else h += '<div class="tk-list">' + showD.map(function (f) { return tkCard(f, 0, ro, pres); }).join("") + showT.map(function (f, i) { return tkCard(f, i + 1, ro, pres); }).join("") + "</div>";
   if (!ro) h += (full ? '<div class="tk-foot">' : '<div class="tk-foot" style="position:static">') + '<button type="button" data-act="tkadd" data-v="' + d + '">+ Add match</button><button type="button" class="go" data-act="tkcopy" data-v="' + d + '">Copy results</button></div>' +
     (n1 && full ? '<button type="button" class="dlg-more" data-act="tkclear" data-v="' + d + '">Move the ' + n1 + " unplayed to a later Sunday</button>" : "");
+  if (!ro && full && n2 && d <= today()) {
+    var conf = WL.state.ATT[d] && WL.state.ATT[d].confirmed;
+    if (dayFinal(d)) h += '<div class="tk-step"><b>Day confirmed</b><span>' + (conf ? "Results are final. " : "") + "Trivia match picks for this Sunday are scored. If you fix a result later, the points update by themselves.</span></div>";
+    else h += '<div class="tk-step"><b>Confirm the day</b><span>' + (n1 ? "Finish, walk over or move the " + n1 + " unplayed first." : "Check the results, then confirm. Results become final, Player of the Day is set and this Sunday's trivia match picks are scored.") + '</span><button type="button" class="btn sm"' + (n1 ? " disabled" : "") + ' data-act="tkconfirm" data-v="' + d + '">Confirm Day ' + k + "</button></div>";
+  }
   return h + "</div>";
 }
 function tkAttLine(d) { var sq = WL.squads(), pr = tkPresent(d) || {}; return TEAMS.map(function (t) { var m = 0, w = 0; sq[t].forEach(function (id) { if (pr[id]) { if (WL.gender(id) === "m") m++; else w++; } }); return tname(t) + " " + (m + w); }).join(" · ") + " here"; }
@@ -857,7 +873,9 @@ function trackerView() {
 function tkAttSheet(d) {
   if (!lead()) return;
   ATTDATE = d;
-  if (!WL.state.ATT[d] && !ATTD[d]) { var cs = tkCapState(d), o = {}; if (cs && cs.AV) Object.keys(cs.AV).forEach(function (t) { var a = cs.AV[t]; (a && a.avail || []).forEach(function (p) { o[p] = true; }); }); ATTD[d] = o; }
+  if (!WL.state.ATT[d] && !ATTD[d]) { var cs = tkCapState(d), o = {}; if (cs && cs.AV) Object.keys(cs.AV).forEach(function (t) { var a = cs.AV[t]; (a && a.avail || []).forEach(function (p) { o[p] = true; }); });
+    /* players who said Attending themselves count too: captain's list or the player, whoever adds them */
+    var inf = F.dayInfo ? F.dayInfo(d) : null, sq = WL.squads(); (inf && inf.yes || []).forEach(function (p) { if (TEAMS.some(function (t) { return sq[t].indexOf(p) >= 0; })) o[p] = true; }); ATTD[d] = o; }
   TK.att = !TK.att; render();
 }
 function tkMake(d) {
@@ -973,6 +991,12 @@ ACT.tkopen = function (v) { tkOpenSheet(v); };
 ACT.tkf = function (v) { TK.filter = v; render(); };
 ACT.tkday = function (v) { TK.date = v; render(); };
 ACT.tkatt = function (v) { tkAttSheet(v); };
+ACT.tkgo = function (v) { TK.date = v; go("league", "courts"); };
+ACT.tkconfirm = function (v) {
+  if (!lead() || BUSY) return; if (tkSorted(v).todo.length) { toast("Finish, walk over or move the unplayed matches first."); return; }
+  BUSY = true;
+  fs().doc("dlAtt/" + v).set({ date: v, confirmed: { at: Date.now(), by: me() } }, { merge: true }).then(function () { BUSY = false; toast("Day confirmed. Results are final."); if (window.WG && WG.auto) WG.auto(); redraw(); }, function (e) { BUSY = false; oops(e); });
+};
 ACT.tkmake = function (v) { tkMake(v); };
 ACT.tkppl = function (v) { tkPplSheet(v); };
 ACT.tkwo = function (v) { woSheet(v); };
