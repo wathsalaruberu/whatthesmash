@@ -1176,6 +1176,6 @@ function wire() {
   setInterval(function () { subscribe(); if (S.view === "games" && $("sheet").hidden && !document.querySelector(".wg-op.on:not([disabled])")) render(); }, 30000);
   subscribe(); redraw();
 }
-window.WG = { view: view, homeCard: homeCard, homeAwards: homeAwards, auto: function () { try { autoScore(); } catch (e) {} }, after: after, _t: { decide: decide, curWk: curWk, win: win, score: score, generate: generate, spots: spots, facts: facts, at: at, state: function () { return { G: G, SC: SC, SEEN: SEEN, MINE: MINE, LGD: LGD, DRAFT: DRAFT }; } } };
+window.WG = { art: function (k) { return ART[k] || ""; }, view: view, homeCard: homeCard, homeAwards: homeAwards, auto: function () { try { autoScore(); } catch (e) {} }, after: after, _t: { decide: decide, curWk: curWk, win: win, score: score, generate: generate, spots: spots, facts: facts, at: at, state: function () { return { G: G, SC: SC, SEEN: SEEN, MINE: MINE, LGD: LGD, DRAFT: DRAFT }; } } };
 wire();
 })();
