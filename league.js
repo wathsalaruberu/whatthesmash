@@ -245,8 +245,8 @@ function attFold() {
   var date = ATTDATE || (ATTDATE = defSunday()), saved = WL.state.ATT[date], d = attDraft(date);
   var dirty = JSON.stringify(sortObj(d)) !== JSON.stringify(sortObj(saved && saved.present || {}));
   if (ATTOPEN || !saved || dirty) return attBox();
-  var sq = WL.squads(), parts = TEAMS.map(function (t) { var m = 0, w = 0; sq[t].forEach(function (id) { if (d[id]) { if (WL.gender(id) === "m") m++; else if (WL.gender(id) === "f") w++; } }); return esc(tname(t)) + " " + (m + w); });
-  return '<button type="button" class="dlg-fold" data-act="wlattopen"><span><b>Attendance · ' + esc(dLabel(date)) + ' saved</b><small>' + parts.join(" · ") + ' here</small></span><i>Edit ›</i></button>';
+  var sq = WL.squads(), parts = TEAMS.map(function (t) { var m = 0, w = 0; sq[t].forEach(function (id) { if (d[id]) { if (WL.gender(id) === "m") m++; else if (WL.gender(id) === "f") w++; } }); return esc(tname(t)) + " " + WL.attendanceFor({ men: m, women: w }); });
+  return '<button type="button" class="dlg-fold" data-act="wlattopen"><span><b>Attendance · ' + esc(dLabel(date)) + ' saved</b><small>' + parts.join(" · ") + ' pts</small></span><i>Edit ›</i></button>';
 }
 /* attendance */
 function attDraft(date) { if (!ATTD[date]) { var a = WL.state.ATT[date]; ATTD[date] = Object.assign({}, a && a.present || {}); } return ATTD[date]; }
@@ -255,10 +255,10 @@ function attBox() {
   var dirty = JSON.stringify(sortObj(d)) !== JSON.stringify(sortObj(saved && saved.present || {}));
   var h = '<div class="dlg-sec"><h3>Sunday attendance<small>' + (saved ? (dirty ? "Changed, not saved" : "Saved") : "Not saved yet") + '</small></h3><div class="dlg-card"><div class="dlg-chips">' +
     WL.sundays().map(function (s) { return '<button type="button" class="dlg-chip' + (s === date ? " on" : "") + '" data-act="wlattd" data-v="' + s + '">' + esc(dLabel(s)) + "</button>"; }).join("") + "</div>" +
-    '<span class="dlg-note">Tick everyone who\'s here. Turn-up points go only to players who play at least one match that day: 3 a man (up to 3) and 3 for a woman (up to 1), 12 at most a team.</span>';
+    '<span class="dlg-note">Tick everyone who turned up. Each team gets 3 points a man (up to 3) and 3 for a woman (up to 1): 12 at most. Only tick players who are actually here.</span>';
   TEAMS.forEach(function (t) {
     var m = 0, w = 0; sq[t].forEach(function (id) { if (d[id]) { if (WL.gender(id) === "m") m++; else if (WL.gender(id) === "f") w++; } });
-    h += '<div class="dlg-side"><div class="dlg-attp">' + tdot(t) + "<span>" + m + (m === 1 ? " man" : " men") + ", " + w + (w === 1 ? " woman" : " women") + " here</span></div><div class=\"dlg-chips\">" +
+    h += '<div class="dlg-side"><div class="dlg-attp">' + tdot(t) + "<span>" + m + (m === 1 ? " man" : " men") + ", " + w + (w === 1 ? " woman" : " women") + " · <b>" + WL.attendanceFor({ men: m, women: w }) + " pts</b></span></div><div class=\"dlg-chips\">" +
       sq[t].map(function (id) { return '<button type="button" class="dlg-chip' + (d[id] ? " on" : "") + '" data-act="wlatt" data-v="' + esc(id) + '">' + esc(pname(id)) + "</button>"; }).join("") + "</div></div>";
   });
   if (saved && ATTOPEN && !dirty) h += '<button type="button" class="dlg-more" data-act="wlattclose">Done</button>';
