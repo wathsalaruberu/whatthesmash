@@ -82,6 +82,7 @@ function seasonPool(wk, r) {
   if (!pl.length) return out;
   var CN = { ms: "men's singles", ws: "women's singles", md: "men's doubles", xd: "mixed doubles" };
   function nm(ids) { return (ids || []).map(pname).join(" & "); }
+  function pnT(id) { var t = teamOfP(id, squads()); return pname(id) + (t ? " from " + tname(t) : ""); }
   function dl(d) { var p = d.split("-"); return (+p[2]) + " Dec"; }
   function add(id, q, opts, subj) { out.push({ id: id, t: "stat", q: q, o: opts.map(String), a: 0, subj: subj || [] }); }
   /* who won a match played this season */
@@ -99,7 +100,7 @@ function seasonPool(wk, r) {
   var at = {}; decTeams().forEach(function (t) { at[t] = W.attendancePts(last, t); }); var ta = decTeams().slice().sort(function (x, y) { return at[y] - at[x]; });
   if (ta.length > 1 && at[ta[0]] > at[ta[1]]) add("s-att-" + last, "Which team earned the most turn-up points on " + dl(last) + "?", ta.map(tname), []);
   /* Player of the Day */
-  if (W.potd) { var P = W.potd(last); if (P.length === 1) { var others = {}; pl.forEach(function (f) { if (f.date !== last) return; f.pair.forEach(function (t) { (f.side[t] || []).forEach(function (p) { if (p !== P[0].id) others[p] = 1; }); }); }); var o3 = shuffle(Object.keys(others), r).slice(0, 3); if (o3.length === 3) add("s-potd-" + last, "Who was Player of the Day on " + dl(last) + "?", [pname(P[0].id)].concat(o3.map(pname)), [P[0].id]); } }
+  if (W.potd) { var P = W.potd(last); if (P.length === 1) { var others = {}; pl.forEach(function (f) { if (f.date !== last) return; f.pair.forEach(function (t) { (f.side[t] || []).forEach(function (p) { if (p !== P[0].id) others[p] = 1; }); }); }); var o3 = shuffle(Object.keys(others), r).slice(0, 3); if (o3.length === 3) add("s-potd-" + last, "Who was Player of the Day on " + dl(last) + "?", [pnT(P[0].id)].concat(o3.map(pnT)), [P[0].id]); } }
   /* matches played that day */
   var nd = pl.filter(function (f) { return f.date === last; }).length; add("s-n-" + last, "How many league matches were played on " + dl(last) + "?", n3(nd, r), []);
   return out;
@@ -119,7 +120,7 @@ function squads() {
 }
 function squadSet() { return !!(LGD && LGD.squads); }
 function teamOfP(pid, sq) { sq = sq || squads(); var f = ""; Object.keys(sq).forEach(function (t) { if (sq[t].indexOf(pid) >= 0) f = t; }); return f; }
-function redraw() { try { soon(); } catch (e) { try { render(); } catch (e2) {} } }
+function redraw() { try { autoScore(); } catch (e0) {} try { soon(); } catch (e) { try { render(); } catch (e2) {} } }
 function sv() { return firebase.firestore.FieldValue.serverTimestamp(); }
 function tsMs(v) { return v && typeof v.toMillis === "function" ? v.toMillis() : typeof v === "number" ? v : 0; }
 function oops(e) { console.error(e); var c = e && e.code; toast(c === "permission-denied" ? "Not allowed. The database rules may need updating." : "Couldn't save. Check the internet and try again."); }
@@ -289,7 +290,7 @@ function css() {
     ".wg-awh{display:flex;align-items:center;gap:12px}.wg-awh img{width:56px;height:56px;object-fit:contain;flex:none}.wg-awh>span{display:flex;flex-direction:column}",
     ".wg-aw div{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}",
     ".wg-aw div em{font-style:normal;color:var(--dim);font-weight:800;width:18px}",
-    ".wg-aw div b{margin-left:auto;font-weight:900}"
+    ".wg-aw div b{margin-left:auto;font-weight:900}", ".wg-awn{display:inline-flex;align-items:center;gap:6px;min-width:0}.wg-awn img{width:20px;height:20px;object-fit:contain;flex:none}"
   ].join("\n");
   document.head.appendChild(s);
 }
@@ -297,7 +298,7 @@ function tchip(t) { var d = tdef(t); return '<span class="wg-tn"><i style="backg
 function fmt(n) { var r = Math.round(n * 100) / 100; return String(r); }
 
 /* Home: one card that opens the games */
-function homeCard() { var a = gameCard(); try { a = signHome() + a; } catch (e) { console.warn(e); } try { a = freezeCard() + a; } catch (e) { console.warn(e); } return a; }
+function homeCard() { var a = gameCard(); try { a = signHome() + a; } catch (e) { console.warn(e); } try { autoScore(); } catch (e) { console.warn("autoScore", e); } return a; }
 /* Club Lead only: a finished trivia weekend whose scores are waiting for approval */
 function freezeCard() {
   if (!isLead()) return "";
@@ -318,7 +319,7 @@ function homeAwards() {
       var ids = Object.keys(m).filter(function (id) { return A.P[id] && m[id] > 0; }).sort(function (a, b) { return m[b] - m[a] || (pname(a) < pname(b) ? -1 : 1); });
       if (!ids.length) return '<p class="tiny muted" style="margin:4px 0 0">' + (n ? "No right answers yet." : "Starts when Weekend 1's scores are approved.") + "</p>";
       var top = ids.slice(0, 5); if (S.me && ids.indexOf(S.me) >= 5) top.push(S.me);
-      return '<div class="wg-aw">' + top.map(function (id) { var r = 1 + ids.filter(function (x) { return m[x] > m[id]; }).length; return '<div class="' + (id === S.me ? "wgme" : "") + '"><em>' + r + "</em>" + av(id) + esc(pname(id)) + "<b>" + m[id] + "</b></div>"; }).join("") + "</div>";
+      return '<div class="wg-aw">' + top.map(function (id) { var r = 1 + ids.filter(function (x) { return m[x] > m[id]; }).length; var tm = teamOfP(id), lg = tm && A.fn.tlogo ? A.fn.tlogo(tm) : ""; return '<div class="' + (id === S.me ? "wgme" : "") + '"><em>' + r + "</em>" + av(id) + '<span class="wg-awn">' + esc(pname(id)) + (lg ? '<img src="' + lg + '" alt="' + esc(tname(tm)) + '">' : "") + "</span><b>" + m[id] + "</b></div>"; }).join("") + "</div>";
     }
     return '<div class="sec"><div class="sh"><h2>Trivia titles</h2><span class="r">' + (n ? "After " + n + (n === 1 ? " weekend" : " weekends") : "December") + "</span></div>" +
       '<div class="card"><div class="wg-awh"><img src="' + ART.tPred + '" alt=""><span><b>Champion Predictor</b><span class="tiny muted">Most right match picks</span></span></div>' + list(pk) + "</div>" +
@@ -331,7 +332,7 @@ function gameCard() {
     var wk = focusWk(), ph = phase(wk), w = win(wk), mine = myQs(wk), t = now();
     var done = mine.filter(function (q) { var a = ans(q.id); return a && a.i != null; }).length;
     if (ph === "none" && !canAdmin()) return "";
-    var line, cta, k = isDec(wk) ? "December Edition · " + wkLabel(wk).split(" · ")[0] : "This weekend";
+    var line, cta, k = isDec(wk) ? "December League · " + wkLabel(wk).split(" · ")[0] : "This weekend";
     if (ph === "none") { line = "Not set up yet for " + wkLabel(wk) + "."; cta = "Set up"; }
     else if (ph === "soon") { line = "Quiz and match predictions · opens " + clock(w.open) + " · in " + left(w.open - t); cta = ""; }
     else if (ph === "open") { line = !mine.length ? "Open now · closes " + clock(w.close) : done ? done + " of " + mine.length + " answered · closes in " + left(w.close - t) : "10 questions · quiz and match predictions for your team's points · closes in " + left(w.close - t); cta = !mine.length ? "Open" : !done ? "Play now" : done < mine.length ? "Continue" : "Done ✓"; }
@@ -728,13 +729,13 @@ function adminView(vid) {
   h += rosterCard() + signAdmin() + linkCard() + sqh;
   if (page === "edit" && (d || g)) return h + editList(wk);
   if (page === "res" && g) return h + resultsPage(wk);
-  if (page === "score" && g) return h + scorePage(wk);
+  if ((page === "score" || page === "fix") && g) return h + fixPage(wk);
   /* status */
   var st = '<div class="card"><b>' + esc(wkLabel(wk)) + '</b><span class="small muted">Opens ' + esc(clock(w.open)) + " · picks lock " + esc(clock(w.lock)) + " · closes " + esc(clock(w.close)) + "</span>";
   if (g && g.pub) {
     var n = Object.keys(g.asg || {}).length, seen = wk === focusWk() ? Object.keys(SEEN).filter(function (k) { return SEEN[k].open; }).length : null;
     st += '<span class="small">Published · ' + n + " players · " + Object.keys(g.qs || {}).length + " different questions" + (seen != null ? " · " + seen + " opened so far" : "") + "</span>";
-    st += '<div class="row2"><button type="button" class="btn sm ghost" data-act="gadm" data-v="adm:edit:' + wk + '">See and edit questions</button>' + (t >= w.lock ? '<button type="button" class="btn sm ghost" data-act="gadm" data-v="adm:res:' + wk + '">Pick results</button>' : "") + (t >= w.close ? '<button type="button" class="btn sm" data-act="gadm" data-v="adm:score:' + wk + '">Score this weekend</button>' : "") + "</div>";
+    st += '<div class="row2"><button type="button" class="btn sm ghost" data-act="gadm" data-v="adm:edit:' + wk + '">See and edit questions</button>' + (t >= w.close ? '<button type="button" class="btn sm ghost" data-act="gadm" data-v="adm:fix:' + wk + '">Fix an answer</button>' : "") + "</div>";
     if (t < w.open) st += '<button type="button" class="btn sm ghost" data-act="ggen" data-v="' + wk + '">Rebuild questions</button>';
   } else if (d) {
     st += '<span class="small">Draft ready · ' + Object.keys(d.asg).length + " players · " + Object.keys(d.qs).length + " different questions. Not published yet.</span>";
@@ -795,7 +796,20 @@ function resultsPage(wk) {
   });
   return h + "</div>";
 }
-function setRes(wk, id, i) { var up = {}; up["res." + id] = i; FS.doc("games/" + wk).update(up).then(function () { render(); }, oops); }
+function setRes(wk, id, i) { var up = {}; up["res." + id] = i; up["man." + id] = true; FS.doc("games/" + wk).update(up).then(function () { toast("Saved. Scores update by themselves."); render(); }, oops); }
+function setKey(wk, id, i) {
+  if (!isLead()) return; var up = {}; up["key." + id] = i;
+  FS.doc("gameKeys/" + wk).update(up).then(function () { if (KEYS[wk]) KEYS[wk][id] = i; return FS.doc("games/" + wk).update({ keyv: Date.now() }); }).then(function () { toast("Answer fixed. Scores update by themselves."); render(); }, oops);
+}
+function fixPage(wk) {
+  var g = G[wk]; if (!KEYS[wk]) loadKey(wk);
+  var sc = SC[wk], h = '<div class="wg-sec"><h3>Scores<small>' + (sc && sc.final ? "Worked out " + clock(sc.at) : "Not worked out yet") + "</small></h3>" +
+    '<p class="tiny muted" style="margin:0 4px">Scores are worked out by themselves: quiz answers when the weekend closes, match picks once that Sunday is confirmed. Fix an answer below only if a player reports a mistake.</p>' + (sc && sc.final && !sc.picksDone ? '<p class="tiny" style="margin:0 4px;color:var(--gold)">Match picks count once this Sunday\'s results are confirmed.</p>' : "") + "</div>";
+  h += resultsPage(wk);
+  var key = KEYS[wk] || {}, ids = Object.keys(g.qs || {}).filter(function (id) { return g.qs[id].t !== "pick"; }).sort();
+  h += '<div class="wg-sec"><h3>Quiz answers<small>' + ids.length + " questions</small></h3>" + ids.map(function (id) { var q = g.qs[id]; return '<div class="wg-q"><div class="qt" style="font-size:14px">' + esc(q.q) + '</div><div class="row2" style="display:flex;gap:6px;flex-wrap:wrap">' + q.o.map(function (o, i) { return '<button type="button" class="chip' + (key[id] === i ? " on" : "") + '" data-act="gkey" data-v="' + wk + "|" + i + '" data-id="' + esc(id) + '">' + esc(o) + "</button>"; }).join("") + "</div></div>"; }).join("") + "</div>";
+  return h;
+}
 function fillRes(wk) { var g = G[wk], up = {}, n = 0; pickIds(wk).forEach(function (id) { if ((g.res || {})[id] != null) return; var sg = suggest(wk, g.qs[id]); if (sg && sg.i != null) { up["res." + id] = sg.i; n++; } }); if (!n) { toast("Nothing to fill from the league yet."); return; } FS.doc("games/" + wk).update(up).then(function () { toast(n + " results filled. Check them."); render(); }, oops); }
 
 /* ---------- scoring ---------- */
@@ -847,6 +861,37 @@ function score(wk, g, key, plays, seen) {
   if (golden && teams[golden.team] && isDec(wk)) { teams[golden.team].gold = GOLDW; }
   Object.keys(teams).forEach(function (t) { var x = teams[t]; if (!isDec(wk)) { x.rb = 0; x.gold = 0; } x.baub = x.rb + x.gold; x.tot = x.triv + x.baub; });
   return { teams: teams, pl: pl, golden: golden, pend: pend, key: key, res: res };
+}
+/* 10 Dec: scoring is automatic, no approving. Runs on the Club Lead's phone whenever the app is open:
+   quiz answers score once the weekend closes (Sunday 3 PM); match picks are filled from the league and scored once that Sunday is confirmed.
+   A pick the Lead set by hand ("Fix an answer") is never overwritten. */
+var AUTORUN = {}, AUTOBUSY = false;
+function autoScore() {
+  if (!isLead() || !FS || AUTOBUSY || !window.WL || !WL.ready || !WL.ready()) return;
+  var t = now();
+  for (var i = 0; i < DEC.length; i++) {
+    var wk = DEC[i], g = G[wk]; if (!g || !g.pub || t < win(wk).close) continue;
+    var conf = WL.dayFinal ? WL.dayFinal(wkSun(wk)) : false, man = g.man || {}, res = g.res || {}, up = {}, n = 0;
+    if (conf) pickIds(wk).forEach(function (id) { if (man[id]) return; var sg = suggest(wk, g.qs[id]), v = sg && sg.i != null ? sg.i : -1; if (res[id] !== v) { up["res." + id] = v; n++; } });
+    if (n) { if (AUTORUN[wk] === "fill" + JSON.stringify(up)) continue; AUTORUN[wk] = "fill" + JSON.stringify(up); AUTOBUSY = true; FS.doc("games/" + wk).update(up).then(function () { AUTOBUSY = false; redraw(); }, function (e) { AUTOBUSY = false; console.warn("autofill", e && e.code); }); return; }
+    var sig = JSON.stringify(res) + "|" + (g.keyv || 0) + "|" + (conf ? 1 : 0);
+    if (SC[wk] && SC[wk].sig === sig) continue;
+    if (AUTORUN[wk] === sig) continue;
+    AUTORUN[wk] = sig; AUTOBUSY = true; runScore(wk, sig, conf); return;
+  }
+}
+function runScore(wk, sig, conf) {
+  var g = G[wk];
+  Promise.all([FS.doc("gameKeys/" + wk).get(), FS.collection("gamePlays").where("wk", "==", wk).get(), FS.collection("gameSeen").where("wk", "==", wk).get()]).then(function (r) {
+    var key = r[0].exists ? r[0].data().key || {} : {}, plays = {}, seen = {};
+    r[1].docs.forEach(function (d) { var x = d.data(); plays[x.pid] = x; });
+    r[2].docs.forEach(function (d) { var x = d.data(); seen[x.pid] = x; });
+    KEYS[wk] = key;
+    var c = score(wk, g, key, plays, seen); CALC[wk] = c;
+    var tt = teamTotals(), over = Object.keys(c.teams).filter(function (t) { var prev = SC[wk] && SC[wk].teams && SC[wk].teams[t] ? SC[wk].teams[t].tot : 0; return (tt[t] ? tt[t].tot - prev : 0) + c.teams[t].tot > CAP + 1e-9; });
+    if (over.length) { AUTOBUSY = false; console.warn("autoScore: over 128", over); return; }
+    return FS.doc("gameScores/" + wk).set({ wk: wk, final: true, auto: true, picksDone: !!conf, sig: sig, teams: c.teams, pl: c.pl, golden: c.golden, key: c.key, res: c.res, at: Date.now(), by: S.me, dec: isDec(wk) }).then(function () { AUTOBUSY = false; redraw(); });
+  }).catch(function (e) { AUTOBUSY = false; console.warn("autoScore", e && e.code); });
 }
 /* a quiz answer only counts if it was sent within the clock (server times; 2.5 s allowance for slow connections) */
 function inTime(x) { var st = tsMs(x.st), at = tsMs(x.at); return !!(st && at) && at - st <= QSECS * 1000 + GRACE; }
@@ -1121,12 +1166,13 @@ function wire() {
   ACT.gres = function (v, id) { var p = v.split("|"); setRes(p[0], id, +p[1]); };
   ACT.gfill = function (v) { fillRes(v); };
   ACT.gcalc = function (v) { calc(v); };
+  ACT.gkey = function (v, id) { var p = String(v).split("|"); if (id) setKey(p[0], id, +p[1]); };
   ACT.gfreeze = function (v) { freeze(v); };
   ACT.gsquad = function () { squadSheet(); };
   ACT.gbtog = function (v) { FS.doc("games/" + v).update({ baubles: G[v].baubles === false }).then(function () { render(); }, oops); };
   setInterval(function () { subscribe(); if (S.view === "games" && $("sheet").hidden && !document.querySelector(".wg-op.on:not([disabled])")) render(); }, 30000);
   subscribe(); redraw();
 }
-window.WG = { view: view, homeCard: homeCard, homeAwards: homeAwards, after: after, _t: { decide: decide, curWk: curWk, win: win, score: score, generate: generate, spots: spots, facts: facts, at: at, state: function () { return { G: G, SC: SC, SEEN: SEEN, MINE: MINE, LGD: LGD, DRAFT: DRAFT }; } } };
+window.WG = { view: view, homeCard: homeCard, homeAwards: homeAwards, auto: function () { try { autoScore(); } catch (e) {} }, after: after, _t: { decide: decide, curWk: curWk, win: win, score: score, generate: generate, spots: spots, facts: facts, at: at, state: function () { return { G: G, SC: SC, SEEN: SEEN, MINE: MINE, LGD: LGD, DRAFT: DRAFT }; } } };
 wire();
 })();
