@@ -108,6 +108,7 @@ function css() {
     ".dlg-link{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);font-weight:800}",
     ".dlg-link small{display:block;color:var(--sub);font-weight:600;font-size:12px}",
     ".dlg-tt{table-layout:fixed;font-size:13px}",
+    ".dlg-bbh{display:inline-flex;gap:1px;justify-content:flex-end}.dlg-bbh img{width:17px;height:17px;object-fit:contain}",
     ".dlg-tt th{white-space:normal;line-height:1.15;padding:4px 3px;vertical-align:bottom}",
     ".dlg-tt td{padding:9px 3px}",
     ".dlg-tt td:first-child{padding-left:9px;overflow:hidden;text-overflow:ellipsis}",
@@ -165,10 +166,10 @@ function tablesBody() {
   var st = WL.standings(), h = "", tab = TTAB;
   h += '<div class="dlg-tabs">' + TABS.map(function (x) { return '<button type="button" class="' + (x[0] === tab ? "on" : "") + '" data-act="wltab" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>";
   if (tab === "teams") {
-  h += '<div class="dlg-sec"><h3>Team table<small>' + played().length + " played</small></h3><div class=\"dlg-card dlg-nocard\"><table class=\"dlg-tbl dlg-tt\"><colgroup><col style=\"width:40%\"><col style=\"width:18%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:18%\"></colgroup><tr><th>Team</th><th>Match<br>pts</th><th>Turn-<br>up</th><th>Trivia</th><th>Total</th></tr>" +
-    st.teams.map(function (x, i) { return '<tr class="' + (i === 0 && x.total > 0 ? "top" : "") + '"><td' + tstrip(x.team) + '><span class="dlg-rk">' + x.rk + "</span><b>" + esc(tname(x.team)) + "</b></td><td>" + x.fxShow + "</td><td>" + x.att + "</td><td>" + WL.fmtN(x.app) + '</td><td class="tot">' + x.totalShow + "</td></tr>"; }).join("") + "</table></div></div>";
+  h += '<div class="dlg-sec"><h3>Team table<small>' + played().length + " played</small></h3><div class=\"dlg-card dlg-nocard\"><table class=\"dlg-tbl dlg-tt\"><colgroup><col style=\"width:17%\"><col style=\"width:18%\"><col style=\"width:10%\"><col style=\"width:17%\"><col style=\"width:15%\"><col style=\"width:23%\"></colgroup><tr><th>Team</th><th>Match<br>pts</th><th>Turn-<br>up</th><th>Trivia</th><th>" + (window.WG && WG.art && WG.art("red") ? '<span class="dlg-bbh" title="Baubles"><img src="' + WG.art("red") + '" alt="Red bauble"><img src="' + WG.art("gold") + '" alt="Golden bauble"></span>' : "Bau-<br>bles") + "</th><th>Total</th></tr>" +
+    st.teams.map(function (x, i) { var lg = F.tlogo ? F.tlogo(x.team) : ""; return '<tr class="' + (i === 0 && x.total > 0 ? "top" : "") + '"><td' + tstrip(x.team) + '>' + (lg ? '<img class="dlg-tl" style="width:26px;height:26px;display:block" src="' + lg + '" alt="' + esc(tname(x.team)) + '" title="' + esc(tname(x.team)) + '">' : "<b>" + esc(tname(x.team)) + "</b>") + "</td><td>" + x.fxShow + "</td><td>" + x.att + "</td><td>" + WL.fmtN(x.triv || 0) + "</td><td>" + WL.fmtN(x.baub || 0) + '</td><td class="tot">' + x.totalShow + "</td></tr>"; }).join("") + "</table></div></div>";
   var od = openDays();
-  h += '<span class="dlg-note">Total = match points + turn-up points + trivia points. Points are exact: 4.125 means 4⅛.' + (od.length ? " Includes " + od.map(function (d) { return "Day " + (WL.sundays().indexOf(d) + 1); }).join(" and ") + ": provisional until the Club Lead confirms the day." : "") + "</span>";
+  h += '<span class="dlg-note">Total = match points + turn-up points + trivia points + bauble points. Points are exact: 4.125 means 4⅛.' + (od.length ? " Includes " + od.map(function (d) { return "Day " + (WL.sundays().indexOf(d) + 1); }).join(" and ") + ": provisional until the Club Lead confirms the day." : "") + "</span>";
   var pl = played(), n = MOREPUB ? pl.length : 5;
   if (pl.length) h += '<div class="dlg-sec"><h3>Latest results<small>' + pl.length + ' played</small></h3><div class="dlg-card">' + pl.slice(0, n).map(function (f) { return resRow(f, false); }).join("") + (pl.length > 5 ? '<button type="button" class="dlg-more" data-act="wlmore" data-v="pub">' + (MOREPUB ? "Show fewer" : "Show all " + pl.length) + "</button>" : "") + "</div></div>";
   }
@@ -409,9 +410,9 @@ function triviaWeeks() {
   var SC = WL.state.SC || {}, done = TWK.filter(function (w) { var d = SC[w]; return d && d.final && d.teams; }), nw = WL.now(), left = TWK.filter(function (w) { var p = w.split("-"); return nw < Date.UTC(+p[0], +p[1] - 1, +p[2] + 2, 15, 0) - 330 * 60000; }).length;
   var v = function (w, t) { var x = SC[w].teams[t]; return typeof x === "number" ? x : x && typeof x.tot === "number" ? x.tot : 0; };
   var rows = TEAMS.slice().sort(function (a, b) { var sa = 0, sb = 0; done.forEach(function (w) { sa += v(w, a); sb += v(w, b); }); return sb - sa; });
-  var h = '<div class="dlg-sec"><h3>Trivia by weekend<small>Up to 32 a weekend</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:32%">' + TWK.map(function () { return '<col style="width:13%">'; }).join("") + '<col style="width:16%"></colgroup><tr><th>Team</th>' + TWK.map(function (w, i) { return "<th>W" + (i + 1) + "</th>"; }).join("") + "<th>Total</th></tr>" +
+  var h = '<div class="dlg-sec"><h3>Trivia and baubles by weekend<small>Up to 32 a weekend</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:32%">' + TWK.map(function () { return '<col style="width:13%">'; }).join("") + '<col style="width:16%"></colgroup><tr><th>Team</th>' + TWK.map(function (w, i) { return "<th>W" + (i + 1) + "</th>"; }).join("") + "<th>Total</th></tr>" +
     rows.map(function (t) { var tot = 0; return "<tr><td" + tstrip(t) + "><b>" + esc(tname(t)) + "</b></td>" + TWK.map(function (w) { if (done.indexOf(w) < 0) return '<td class="z">–</td>'; var x = v(w, t); tot += x; return "<td>" + WL.fmtN(x) + "</td>"; }).join("") + '<td class="tot">' + WL.fmtN(Math.min(128, tot)) + "</td></tr>"; }).join("") + "</table></div>";
-  h += '<span class="dlg-note">Trivia still to play: up to 32 points a weekend, ' + left + (left === 1 ? " weekend" : " weekends") + " left. Each weekend's quiz points show here once it closes on Sunday at 3 PM; its match picks count once that Sunday's results are confirmed.</span></div>";
+  h += '<span class="dlg-note">Each weekend: up to 25 trivia points and up to 7 bauble points (6 red, 1 golden). Still to play: up to 32 points a weekend, ' + left + (left === 1 ? " weekend" : " weekends") + " left. Each weekend's quiz points show here once it closes on Sunday at 3 PM; its match picks count once that Sunday's results are confirmed.</span></div>";
   return h;
 }
 function dayTopCount(t) { var n = 0; WL.sundays().forEach(function (d) { if (!fxAll().some(function (f) { return f.status === "PLAYED" && f.date === d; })) return; var top = dayTeams(d); if (top[0] && top[0].team === t && top[0].tot > (top[1] ? top[1].tot : -1)) n++; }); return n; }
@@ -484,8 +485,20 @@ function playerBody(pid) {
   h += '<div class="dlg-cats" style="--n:' + cats.length + '">' + cats.map(function (c) { var z = k[c]; return '<div style="--c:' + CATCOL[c] + '"><small>' + c.toUpperCase() + "</small><b>Won " + z.w + "</b><em>Lost " + (z.n - z.w) + "</em><span>+" + WL.fmt(z.e) + " pts</span></div>"; }).join("") + "</div>" + (k.md && k.md.n || k.xd && k.xd.n ? '<span class="dlg-note">Doubles points are shared between the two partners.</span>' : "");
   var st = WL.standings(), race = g === "f" ? st.ws : st.ms, me = race.filter(function (x) { return x.id === pid; })[0];
   if (me && me.mp) h += '<span class="dlg-note">' + (g === "f" ? "Women's" : "Men's") + " Singles race: " + me.rk + (me.rk === 1 ? "st" : me.rk === 2 ? "nd" : me.rk === 3 ? "rd" : "th") + " · " + me.show + " pts from " + me.mp + " played</span>";
-  h += '<div class="dlg-sec"><h3>December matches<small>' + mine.length + "</small></h3>" + (mine.length ? '<div class="dlg-card">' + mine.map(function (f) { return resRow(f, false, pid); }).join("") + "</div>" : '<span class="dlg-note">No December matches yet.</span>') + "</div>";
+  var showAll = !!PMALL[pid], vis = showAll ? mine : mine.slice(0, 3);
+  h += '<div class="dlg-sec"><h3>December matches<small>' + (mine.length > 3 && !showAll ? "Latest 3 of " + mine.length : mine.length) + "</small></h3>" + (mine.length ? '<div class="dlg-card">' + vis.map(function (f) { return resRow(f, false, pid); }).join("") + "</div>" + (mine.length > 3 ? '<button type="button" class="dlg-more" data-act="wlallm" data-v="' + pid + '">' + (showAll ? "Show only the latest 3" : "Show all " + mine.length + " matches") + "</button>" : "") : '<span class="dlg-note">No December matches yet.</span>') + "</div>";
   return h + "</div>";
+}
+var PMALL = {};
+ACT.wlallm = function (v) { PMALL[v] = !PMALL[v]; render(); };
+/* one line for the profile's season list: team, singles race position, own points (doubles shared), won and lost */
+function playerSum(pid) {
+  if (!WL.ready()) return null;
+  var t = teamOfP(pid); if (!t) return null;
+  var w = 0, l = 0, e = 0;
+  fxAll().forEach(function (f) { if (f.status !== "PLAYED") return; var tm = sideTeam(f, pid); if (!tm) return; if (wonBy(f, tm)) w++; else l++; e += (+(f.res && f.res[tm]) || 0) / Math.max(1, (f.side[tm] || []).length); });
+  var st = WL.standings(), race = WL.gender(pid) === "f" ? st.ws : st.ms, me = race.filter(function (x) { return x.id === pid; })[0];
+  return { team: t, w: w, l: l, pts: WL.fmt(e), rk: me && me.mp ? me.rk : 0 };
 }
 function teamBody(t) {
   css(); WL.start();
@@ -496,13 +509,13 @@ function teamBody(t) {
   h += '<div class="dlg-sec"><h3>Points by match type<small>' + WL.fmtN(x.total) + " total</small></h3>";
   var tw = {}; CATS.forEach(function (c) { tw[c] = { w: 0, l: 0 }; }); played().forEach(function (f) { if (f.pair.indexOf(t) < 0) return; if (wonBy(f, t)) tw[f.cat].w++; else tw[f.cat].l++; });
   h += '<div class="dlg-cats" style="--n:4">' + CATS.map(function (c) { return '<div style="--c:' + CATCOL[c] + '"><small>' + c.toUpperCase() + "</small><b>Won " + tw[c].w + "</b><em>Lost " + tw[c].l + "</em><span>+" + WL.fmt(x.k[c]) + " pts</span></div>"; }).join("") + "</div>";
-  h += '<span class="dlg-note">Plus ' + x.att + " turn-up points and " + WL.fmtN(x.app) + " trivia points.</span></div>";
+  h += '<span class="dlg-note">Plus ' + x.att + " turn-up points, " + WL.fmtN(x.triv || 0) + " trivia points and " + WL.fmtN(x.baub || 0) + " bauble points.</span></div>";
   var sq = WL.squads()[t] || [], pl = {};
   sq.forEach(function (id) { pl[id] = { id: id, n: 0, w: 0, e: 0 }; });
   fxAll().forEach(function (f) { if (f.status !== "PLAYED" || f.pair.indexOf(t) < 0) return; (f.side[t] || []).forEach(function (id) { var z = pl[id] = pl[id] || { id: id, n: 0, w: 0, e: 0 }; z.n++; if (wonBy(f, t)) z.w++; z.e += (+(f.res && f.res[t]) || 0) / Math.max(1, (f.side[t] || []).length); }); });
   var rows = Object.keys(pl).map(function (id) { return pl[id]; }).sort(function (a, b) { return b.e - a.e || b.w - a.w || pname(a.id).localeCompare(pname(b.id)); });
   h += '<div class="dlg-sec"><h3>Players<small>December</small></h3><div class="dlg-card dlg-nocard"><table class="dlg-tbl dlg-tt"><colgroup><col style="width:52%"><col style="width:15%"><col style="width:13%"><col style="width:20%"></colgroup><tr><th>Player</th><th>Played</th><th>W–L</th><th>Points</th></tr>' +
-    rows.map(function (z) { return '<tr class="' + (z.n ? "" : "np") + '"><td><span class="dlg-pl">' + av(z.id) + esc(pname(z.id)) + "</span></td><td>" + (z.n || "–") + "</td><td>" + (z.n ? z.w + "–" + (z.n - z.w) : "–") + '</td><td class="tot">' + (z.n ? WL.fmt(z.e) : "–") + "</td></tr>"; }).join("") + "</table></div><span class=\"dlg-note\">Doubles points are shared between the two partners, so players add up to the team's match points. Turn-up and trivia points count for the team only.</span></div>";
+    rows.map(function (z) { return '<tr class="' + (z.n ? "" : "np") + '"><td><span class="dlg-pl">' + av(z.id) + esc(pname(z.id)) + "</span></td><td>" + (z.n || "–") + "</td><td>" + (z.n ? z.w + "–" + (z.n - z.w) : "–") + '</td><td class="tot">' + (z.n ? WL.fmt(z.e) : "–") + "</td></tr>"; }).join("") + "</table></div><span class=\"dlg-note\">Doubles points are shared between the two partners, so players add up to the team's match points. Turn-up, trivia and bauble points count for the team only.</span></div>";
   h += '<button type="button" class="dlg-link" data-act="wllimits" data-v="' + t + '"><span>Limits left<small>How many matches each player can still play, by type and by team</small></span><b>›</b></button>';
   var lf = st.left.filter(function (y) { return y.pair.indexOf(t) >= 0; });
   h += '<div class="dlg-sec"><h3>Matches left<small>' + lf.reduce(function (a, y) { return a + y.all; }, 0) + "</small></h3><div class=\"dlg-card dlg-nocard\"><table class=\"dlg-tbl dlg-tt\"><colgroup><col style=\"width:36%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:12%\"><col style=\"width:16%\"></colgroup><tr><th>Against</th><th>MS</th><th>WS</th><th>MD</th><th>XD</th><th>All</th></tr>" +
@@ -1115,7 +1128,7 @@ function impSave() {
   b.commit().then(function () { var n = IMP.plan.n; IMP.busy = false; IMP.text = ""; IMP.rows = null; IMP.plan = null; toast(n + " results saved"); ACT.wlgo("tables"); }, function (e) { IMP.busy = false; oops(e); });
 }
 function view(vid) { return vid === "desk" ? deskView() : vid === "courts" || vid === "tracker" ? trackerView() : vid === "board" ? boardView() : vid === "paste" ? impView() : tablesView(); }
-WL.view = view; WL.deskCard = deskCard; WL.deskView = deskView; WL.tablesView = tablesView; WL.tablesBody = tablesOnly; WL.dayCard = dayCard; WL.pastDays = pastDays; WL.dayReport = dayReport; WL.playerBody = playerBody; WL.teamBody = teamBody; WL.limitsSheet = limitsSheet; WL.potd = potd; WL.dayTopCount = dayTopCount;
+WL.view = view; WL.deskCard = deskCard; WL.deskView = deskView; WL.tablesView = tablesView; WL.tablesBody = tablesOnly; WL.dayCard = dayCard; WL.pastDays = pastDays; WL.dayReport = dayReport; WL.playerBody = playerBody; WL.playerSum = playerSum; WL.teamBody = teamBody; WL.limitsSheet = limitsSheet; WL.potd = potd; WL.dayTopCount = dayTopCount;
 ACT.wllimits = function (v) { limitsSheet(v); };
 WL._desk = { REC: REC, ATTD: ATTD, save: save, makeFixtures: makeFixtures };
 /* "Play this" from the captains' match plan: fill the Record a match form and open the desk */
