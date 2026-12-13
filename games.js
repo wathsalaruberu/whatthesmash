@@ -926,7 +926,48 @@ function spent(t) {
   Object.keys(SIGN).forEach(function (id) { var x = SIGN[id]; if (x.status === "done" && x.res && x.res.winner === t) s += +x.res.price || 0; });
   return s;
 }
-function wallet(t) { return Math.max(0, WALLET - spent(t)); }
+function refund(t) { var r = LGD && LGD.rel && LGD.rel[t]; return r ? +r.refund || 0 : 0; }
+function wallet(t) { return Math.max(0, WALLET - spent(t) + refund(t)); }
+function wfmt(v) { return String(Math.round(v * 100) / 100); }
+/* lowest bid a team may place: S$6M; a team with less than S$6M left may bid any amount it has */
+function minBid(t) { return Math.floor(wallet(t)) < SIGNMIN ? 1 : SIGNMIN; }
+/* 13 Dec: release a player. One per team, 75% of what they paid comes back. Only players who haven't played or been marked present on a December Sunday. Not captains. */
+function paidFor(pid, t) {
+  var p = A.P[pid], nm = p ? String(p.display || p.first || "").toLowerCase() : "", got = null;
+  ((AUC && AUC.lots) || []).forEach(function (l) { if (got !== null || l.st !== "sold" || l.team !== t) return; if (l.id === pid || (String(l.id).indexOf("new-") === 0 && String(l.name || "").toLowerCase() === nm)) got = +l.price || 0; });
+  if (got === null) Object.keys(SIGN).forEach(function (id) { var x = SIGN[id]; if (got === null && x.status === "done" && x.pid === pid && x.res && x.res.winner === t) got = +x.res.price || 0; });
+  return got || 0;
+}
+function hasPlayed(pid) {
+  if (!window.WL || !WL.state) return true;
+  var fx = WL.state.FX || {}, att = WL.state.ATT || {}, hit = false;
+  Object.keys(fx).forEach(function (k) { var f = fx[k]; if (hit || !f || !f.side) return; Object.keys(f.side).forEach(function (tm) { if ((f.side[tm] || []).indexOf(pid) >= 0) hit = true; }); });
+  Object.keys(att).forEach(function (d) { var a = att[d]; if (a && a.present && a.present[pid]) hit = true; });
+  return hit;
+}
+function relOK(t, pid) { return !(LGD && LGD.rel && LGD.rel[t]) && A.TEAM[t] && A.TEAM[t].captain !== pid && !hasPlayed(pid); }
+function releaseSheet() {
+  if (!window.WL || !WL.ready || !WL.ready()) { if (window.WL && WL.start) WL.start(); toast("Loading the league. Try again in a moment."); return; }
+  var sq = squads(), rows = "", used = [];
+  decTeams().forEach(function (t) {
+    if (LGD && LGD.rel && LGD.rel[t]) { used.push(esc(tname(t)) + " released " + esc(LGD.rel[t].name) + " (S$" + wfmt(LGD.rel[t].refund) + "M back)"); return; }
+    (sq[t] || []).forEach(function (pid) { if (!relOK(t, pid)) return; var pr = paidFor(pid, t); rows += '<option value="' + t + "|" + pid + '">' + esc(tname(t)) + " · " + esc(pname(pid)) + " · paid S$" + pr + "M · S$" + wfmt(pr * 0.75) + "M back</option>"; });
+  });
+  var body = '<p class="small" style="margin:0 0 8px">Each team can release one player in December and gets 75% of his price back. Only players who haven\'t played or been marked present on any December Sunday. Captains can\'t be released. He leaves the squad and can be signed again.</p>' +
+    (used.length ? '<p class="tiny muted" style="margin:0 0 8px">Already used: ' + used.join(" · ") + "</p>" : "") +
+    (rows ? '<label class="fld"><span>Player</span><select name="x">' + rows + "</select></label>" : '<p class="small">Nobody can be released right now.</p>');
+  openSheet("Release a player", body, function (f) {
+    var v = vals(f, ["x"]), p = String(v.x || "").split("|"), t = p[0], pid = p[1];
+    if (!t || !pid) return Promise.reject({ userMsg: "Pick a player." });
+    if (!relOK(t, pid)) return Promise.reject({ userMsg: "He can't be released: he has played, is captain, or the team already used its release." });
+    var pr = paidFor(pid, t), back = Math.round(pr * 0.75 * 100) / 100, db = FS, b = db.batch(), sq2 = {};
+    decTeams().forEach(function (k) { sq2[k] = ((LGD && LGD.squads && LGD.squads[k]) || []).filter(function (x) { return x !== pid; }); });
+    var rel = {}; rel[t] = { pid: pid, name: pname(pid), price: pr, refund: back, at: now(), by: S.me };
+    b.set(db.doc(LG), { squads: sq2, rel: rel }, { merge: true });
+    b.update(db.doc("players/" + pid), { team: "", reserve: false });
+    return b.commit().then(function () { return pname(pid) + " released. " + tname(t) + " get S$" + wfmt(back) + "M back."; });
+  }, rows ? { save: "Release" } : { save: "Close" });
+}
 function bidId(id, r, t) { return id + "_" + r + "_" + t; }
 function signOpen(x) { return x && x.status === "open" && now() < x.close; }
 function loadMine() {
@@ -937,17 +978,17 @@ function loadMine() {
 function readBids(id, x) {
   var r = x.round, ts = r === 2 ? (x.tied || []) : decTeams();
   return Promise.all(ts.map(function (t) { return FS.doc("signBids/" + bidId(id, r, t)).get().then(function (d) { return d.exists ? d.data() : null; }, function () { return null; }); }))
-    .then(function (a) { var o = {}; a.forEach(function (b) { if (b && b.amt >= SIGNMIN) o[b.team] = { amt: b.amt, at: tsMs(b.at) }; }); BIDCACHE[id + "_" + r] = o; return o; });
+    .then(function (a) { var o = {}; a.forEach(function (b) { if (b && b.amt >= 1) o[b.team] = { amt: b.amt, at: tsMs(b.at) }; }); BIDCACHE[id + "_" + r] = o; return o; });
 }
 /* pure decision, also used by the tests */
 function decide(x, bids, wal) {
-  var ok = Object.keys(bids).filter(function (t) { return bids[t].amt >= SIGNMIN && bids[t].amt <= wal(t); }).sort(function (a, b) { return bids[b].amt - bids[a].amt; });
+  var ok = Object.keys(bids).filter(function (t) { var a = bids[t].amt, w0 = Math.floor(wal(t)); return a >= 1 && a <= w0 && (a >= SIGNMIN || w0 < SIGNMIN); }).sort(function (a, b) { return bids[b].amt - bids[a].amt; });
   var out = { valid: ok, over: Object.keys(bids).filter(function (t) { return ok.indexOf(t) < 0; }) };
   if (!ok.length && x.round === 2 && (x.tied || []).length) return Object.assign(out, { kind: "table", tied: x.tied.slice(), price: x.tieAmt || SIGNMIN });
   if (!ok.length) { if (x.by && wal(x.by) >= SIGNMIN) return Object.assign(out, { kind: "win", winner: x.by, price: SIGNMIN, why: "No bids, so the team that brought him signs him at S$6M." }); return Object.assign(out, { kind: "none" }); }
   var top = bids[ok[0]].amt, tied = ok.filter(function (t) { return bids[t].amt === top; });
   if (tied.length > 1) return Object.assign(out, { kind: x.round === 2 ? "table" : "tie", tied: tied, price: top });
-  var w = ok[0], price = ok.length === 1 ? SIGNMIN : Math.min(top, bids[ok[1]].amt + 1);
+  var w = ok[0], price = ok.length === 1 ? Math.min(SIGNMIN, top) : Math.max(Math.min(SIGNMIN, top), Math.min(top, bids[ok[1]].amt + 1));
   if (x.round === 2 && ok.length === 1) price = x.tieAmt || SIGNMIN;
   if (x.round === 2 && ok.length > 1) price = Math.min(top, Math.max(x.tieAmt || 0, bids[ok[1]].amt + 1));
   return Object.assign(out, { kind: "win", winner: w, price: price });
@@ -962,8 +1003,8 @@ function signHome() {
     var x = SIGN[id];
     if (t && x.status === "rtm" && x.by === t && RTMD[id] === undefined) { RTMD[id] = null; rtmCheck(id).then(redraw); }
     if (t && signOpen(x) && (x.round === 1 || (x.tied || []).indexOf(t) >= 0)) {
-      var mine = MYBID[bidId(id, x.round, t)], can = wallet(t) >= SIGNMIN;
-      h += '<div class="card wg-sg"><span class="wg-sgk">Secret bid' + (x.round === 2 ? " · tie-break" : "") + '</span><b>' + esc(signName(x)) + '</b><span class="small muted">Closes ' + esc(clock(x.close)) + " · your wallet S$" + wallet(t) + "M" + (mine ? " · your bid S$" + mine + "M" : "") + '</span>' + (can ? '<button type="button" class="btn sm" data-act="gbid" data-v="' + id + '">' + (mine ? "Change my bid" : "Place a secret bid") + "</button>" : '<span class="tiny muted">You need at least S$6M to bid.</span>') + "</div>";
+      var mine = MYBID[bidId(id, x.round, t)], can = wallet(t) >= 1;
+      h += '<div class="card wg-sg"><span class="wg-sgk">Secret bid' + (x.round === 2 ? " · tie-break" : "") + '</span><b>' + esc(signName(x)) + '</b><span class="small muted">Closes ' + esc(clock(x.close)) + " · your wallet S$" + wfmt(wallet(t)) + "M" + (mine ? " · your bid S$" + mine + "M" : "") + '</span>' + (can ? '<button type="button" class="btn sm" data-act="gbid" data-v="' + id + '">' + (mine ? "Change my bid" : "Place a secret bid") + "</button>" : '<span class="tiny muted">Your wallet is empty.</span>') + "</div>";
     }
     if (t && x.status === "rtm" && x.by === t && now() < x.rtmClose && !RTMD[id]) {
       h += '<div class="card wg-sg"><span class="wg-sgk">Right to Match</span><b>' + esc(signName(x)) + '</b><span class="small muted">' + esc(tname(x.pend.winner)) + " won at S$" + x.pend.price + "M. You brought him in, so you can match it until " + esc(clock(x.rtmClose)) + ".</span>" + (wallet(t) >= x.pend.price ? '<div class="wg-row"><button type="button" class="btn sm" data-act="grtm" data-v="' + id + '|1">Match S$' + x.pend.price + 'M</button><button type="button" class="btn sm ghost" data-act="grtm" data-v="' + id + '|0">Pass</button></div>' : '<span class="tiny muted">Not enough left in your wallet to match.</span>') + "</div>";
@@ -987,9 +1028,9 @@ function signSection() {
 }
 /* Club Lead controls */
 function signAdmin() {
-  var h = '<div class="card wg-adm"><b>New signings</b><span class="small muted">Wallets left: ' + decTeams().map(function (t) { return esc(tname(t)) + " S$" + wallet(t) + "M"; }).join(" · ") + '</span><button type="button" class="btn sm" data-act="gsnew">Open a new signing</button>';
+  var h = '<div class="card wg-adm"><b>New signings</b><span class="small muted">Wallets left: ' + decTeams().map(function (t) { return esc(tname(t)) + " S$" + wfmt(wallet(t)) + "M"; }).join(" · ") + '</span><button type="button" class="btn sm" data-act="gsnew">Open a new signing</button><button type="button" class="btn sm ghost" data-act="gsdirect">Add to a squad directly</button><button type="button" class="btn sm ghost" data-act="gsrel">Release a player</button>';
   Object.keys(SIGN).forEach(function (id) {
-    var x = SIGN[id]; if (x.status === "done" || x.status === "void") return;
+    var x = SIGN[id]; if (x.status === "done" || x.status === "void" || x.status === "direct") return;
     if (x.status === "rtm" && RTMD[id] === undefined) { RTMD[id] = null; rtmCheck(id).then(redraw); }
     var closed = now() >= (x.status === "rtm" ? x.rtmClose : x.close), rd = x.status === "rtm" && RTMD[id];
     h += '<div class="wg-sgl"><b>' + esc(signName(x)) + "</b> · " + (x.status === "open" ? (closed ? "closed" : "open until " + esc(clock(x.close)) + " · bids hidden") : "Right to Match " + (rd ? "answered" : "until " + esc(clock(x.rtmClose)))) +
@@ -1015,6 +1056,24 @@ function newSigning() {
   }, { save: "Open bidding" });
 }
 var SBUSY = {};
+/* 13 Dec: Club Lead adds a player straight to a squad, no bidding. Recorded as a signing so it shows in the history; any price comes out of that team's wallet (0 = free). */
+function directSheet() {
+  var free = Object.keys(A.P).filter(function (id) { var p = A.P[id]; return p && !p.removed && !p.team; }).sort(function (a, b) { return pname(a).localeCompare(pname(b)); });
+  var body = '<p class="small" style="margin:0 0 8px">Skips bidding. The player joins the team straight away and his matches count for them from now on.</p>' +
+    '<label class="fld"><span>Player already in the app (no team)</span><select name="pid"><option value="">Someone new (type the name below)</option>' + free.map(function (id) { return '<option value="' + id + '">' + esc(pname(id)) + "</option>"; }).join("") + "</select></label>" +
+    '<label class="fld"><span>New player\'s name</span><input name="name" maxlength="30" placeholder="Only if he isn\'t in the app yet"></label>' +
+    '<label class="fld"><span>Man or woman</span><select name="g"><option value="m">Man</option><option value="f">Woman</option></select></label>' +
+    '<label class="fld"><span>Team</span><select name="t">' + decTeams().map(function (t) { return '<option value="' + t + '">' + esc(tname(t)) + " · wallet S$" + wfmt(wallet(t)) + "M</option>"; }).join("") + "</select></label>" +
+    '<label class="fld"><span>Price in S$M (0 = free)</span><input name="price" type="number" min="0" max="100" value="0"></label>';
+  openSheet("Add to a squad directly", body, function (f) {
+    var v = vals(f, ["pid", "name", "g", "t", "price"]), nm = v.pid ? pname(v.pid) : String(v.name || "").trim(), t = v.t, price = Math.max(0, Math.round(+v.price || 0));
+    if (!nm) return Promise.reject({ userMsg: "Pick a player or type a name." });
+    if (!t || decTeams().indexOf(t) < 0) return Promise.reject({ userMsg: "Pick a team." });
+    if (!v.pid && Object.keys(A.P).some(function (id) { var p = A.P[id]; return p && !p.removed && p.team && String(p.display || "").toLowerCase() === nm.toLowerCase() && teamOfP(id) === t; })) return Promise.reject({ userMsg: nm + " is already in that squad." });
+    var id = "d" + Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, "x"), x = { pid: v.pid || "", name: nm, g: v.pid && A.P[v.pid] ? (A.P[v.pid].gender || "m") : v.g, by: "", round: 1, status: "direct", close: now(), at: now(), lead: S.me };
+    return FS.doc("sign/" + id).set(x).then(function () { return finish(id, x, t, price, "", "Added directly by the Club Lead"); }).then(function () { return nm + " added to " + tname(t); });
+  }, { save: "Add to squad" });
+}
 function settle(id) {
   var x = SIGN[id]; if (!x || SBUSY[id]) return; SBUSY[id] = 1; setTimeout(function () { delete SBUSY[id]; }, 8000);
   readBids(id, x).then(function (bids) {
@@ -1138,8 +1197,8 @@ function wire() {
   ACT.gplay = function () { PKI = -1; QZ.chose = null; go("games", "play"); };
   ACT.gbid = function (v0) {
     var id = v0, x = SIGN[id], t = capTeam(); if (!x || !t || !signOpen(x)) return toast("Bidding has closed.");
-    var mine = MYBID[bidId(id, x.round, t)] || "", min = x.round === 2 ? Math.max(SIGNMIN, x.tieAmt || 0) : SIGNMIN, max = wallet(t);
-    openSheet("Secret bid · " + signName(x), '<p class="small" style="margin:0 0 8px">Nobody sees your bid until ' + esc(clock(x.close)) + ". You can change it until then.</p><p class=\"small muted\" style=\"margin:0 0 8px\">Between S$" + min + "M and your wallet, S$" + max + "M. The winner pays S$1M more than the second-highest bid. If you're the only bidder, you pay S$6M.</p>" + '<label class="fld"><span>Your bid (S$ millions)</span><input name="amt" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" step="1" value="' + (mine || min) + '"></label>', function (f) {
+    var mine = MYBID[bidId(id, x.round, t)] || "", min = x.round === 2 ? Math.max(minBid(t), x.tieAmt || 0) : minBid(t), max = Math.floor(wallet(t));
+    openSheet("Secret bid · " + signName(x), '<p class="small" style="margin:0 0 8px">Nobody sees your bid until ' + esc(clock(x.close)) + ". You can change it until then.</p><p class=\"small muted\" style=\"margin:0 0 8px\">Between S$" + min + "M and your wallet, S$" + max + "M. The winner pays S$1M more than the second-highest bid. If you're the only bidder, you pay S$6M, or your bid if it's lower. With less than S$6M left, you can bid any amount you have; you win only if nobody bids more.</p>" + '<label class="fld"><span>Your bid (S$ millions)</span><input name="amt" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" step="1" value="' + (mine || min) + '"></label>', function (f) {
       var a = Math.floor(+vals(f, ["amt"]).amt || 0);
       if (a < min || a > max) return Promise.reject({ userMsg: "Bid between S$" + min + "M and S$" + max + "M." });
       if (!signOpen(SIGN[id])) return Promise.reject({ userMsg: "Bidding has closed." });
@@ -1152,6 +1211,8 @@ function wire() {
     FS.doc("signRTM/" + id).set({ team: t, match: m, at: sv() }).then(function () { RTMD[id] = { match: m }; toast(m ? "Matched. The Club Lead will confirm." : "Passed"); redraw(); }, oops);
   };
   ACT.gsnew = function () { if (isLead()) newSigning(); };
+  ACT.gsdirect = function () { if (isLead()) directSheet(); };
+  ACT.gsrel = function () { if (isLead()) releaseSheet(); };
   ACT.gsset = function (v0) { if (isLead()) settle(v0); };
   ACT.gsfin = function (v0) {
     var id = v0, x = SIGN[id]; if (!isLead() || !x || !x.pend) return;
