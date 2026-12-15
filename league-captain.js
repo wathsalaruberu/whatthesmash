@@ -22,7 +22,9 @@ var MAKE = { ms: { m: 1, f: 0 }, ws: { m: 0, f: 1 }, md: { m: 2, f: 0 }, xd: { m
 var CAPS = { ms: { m: [12, 4] }, md: { m: [16, 6] }, xd: { m: [4, null], f: [12, 4] }, ws: { f: [9, 3] } };
 var START_H = 15, END_H = 18, GAME_MIN = 10, COURTS = 3;
 var MAXLINES = 12;
-var DAYMAX_DEF = 7;                                    /* most matches one player gets on today's list (women on one-woman teams need about 7 a Sunday) */
+var DAYMAX_DEF = 7;
+/* 14 Dec: about 40 matches fit in a Sunday. From Day 3 every pair of teams plays one fewer of each match type (the 24 that can't fit, shared equally), and the rest is split evenly over the Sundays left */
+var DAYCAP = 40, SKIP_FROM = "2026-12-20", SKIP = 1;                                    /* most matches one player gets on today's list (women on one-woman teams need about 7 a Sunday) */
 
 /* ---------- time ---------- */
 function now() { return Date.now() + (window.__wgSkew || 0); }
@@ -142,8 +144,8 @@ function plan(inp) {
   function urgBonus(pr, cat) { var mk = MAKE[cat], n = 0; pr.forEach(function (t) { var opp = t === pr[0] ? pr[1] : pr[0]; present[t].forEach(function (p) { if (URG[p] === 2 && ((gender[p] === "f" ? mk.f : mk.m) > 0) && capOk(p, cat, opp)) n += (cat === "ms" || cat === "ws") ? 2 : 0; }); }); return n; }
   /* groups: pending slots for pairs where both teams are in the league */
   var PS = pendingSlots(inp.fx || []), G = [];
-  Object.keys(PS).sort().forEach(function (k) { var pk = k.split("|")[0], cat = k.split("|")[1], pr = pk.split("~"); if (teams.indexOf(pr[0]) < 0 || teams.indexOf(pr[1]) < 0 || !PS[k].length) return; var lf = PS[k].length; if (inp.share) lf = Math.min(lf, Math.max(0, inp.share(pk, cat)) + urgBonus(pr, cat)); if (lf <= 0) return; G.push({ key: k, pk: pk, pair: pr, cat: cat, slots: PS[k].slice(), left: lf, left0: lf }); });
-  var seen = inp.seen || {}, maxN = Math.max(0, slots * courts), chosen = [], TOD = TOD0;
+  Object.keys(PS).sort().forEach(function (k) { var pk = k.split("|")[0], cat = k.split("|")[1], pr = pk.split("~"); if (teams.indexOf(pr[0]) < 0 || teams.indexOf(pr[1]) < 0 || !PS[k].length) return; var lf = PS[k].length; if (inp.share) lf = Math.min(lf, Math.max(0, inp.share(pk, cat)) + (inp.capLeft ? 0 : urgBonus(pr, cat))); if (inp.capLeft) lf = Math.min(lf, Math.max(0, inp.capLeft(pk, cat))); if (lf <= 0) return; G.push({ key: k, pk: pk, pair: pr, cat: cat, slots: PS[k].slice(), left: lf, left0: lf }); });
+  var seen = inp.seen || {}, maxN = Math.max(0, inp.maxN != null ? Math.min(inp.maxN, slots * courts) : slots * courts), chosen = [], TOD = TOD0;
   function sum(arr, f) { var s = 0; arr.forEach(function (x) { s += f(x); }); return s; }
   function legal(g, side) { if (!inp.check) return true; try { var r = inp.check({ id: g.slots[0].id, pair: g.pair, cat: g.cat, status: "PENDING" }, side); return !(r && r.length); } catch (e) { return true; } }
   while (chosen.length < maxN) {
@@ -201,7 +203,7 @@ function ensure() {
   var t = capTeam(), lead = isLeadish(), md = matchDay();
   if (!t && !lead) { stop(); return; }
   var d = t ? nextOpen() : "";
-  var see = lead && md && revealed(md) ? md : "";            /* the Lead reads sealed lists only from Sunday 3 PM */
+  var see = (lead || t) && md && revealed(md) ? md : "";      /* the Lead (and from 14 Dec the captains, who now help run the day) read the lists only from Sunday 3 PM, once they are no longer sealed */
   var key = [S.me, t, d, see].join("|");
   if (key === SUBKEY) return;
   stop(); SUBKEY = key;
@@ -237,7 +239,7 @@ function loadFx(live) {
 function presentFor(d) {
   var sq = squads(), out = {}, src = {}, att = ATT[d];
   decTeams().forEach(function (t) {
-    if (att && att.present) { out[t] = sq[t].filter(function (p) { return !!att.present[p]; }); src[t] = "att"; }
+    if (att && att.present) { out[t] = sq[t].filter(function (p) { return !!att.present[p] || !!(att.otw && att.otw[p]); }); src[t] = "att"; }   /* 14 Dec: players on the way are planned for too; their matches wait lower in the list */
     else if (AV[t] && AV[t].avail) { out[t] = sq[t].filter(function (p) { return AV[t].avail.indexOf(p) >= 0; }); src[t] = "avail"; }
     else { out[t] = []; src[t] = "none"; }
   });
@@ -252,15 +254,28 @@ function suggestions(d) {
   var t0 = Math.max(0, Math.ceil((now() - openAt(d)) / (GAME_MIN * 60000))), rows = (END_H - START_H) * 60 / GAME_MIN - t0;
   rows = Math.max(3, rows);
   var chk = null; try { if (window.WL && typeof WL.check === "function") chk = WL.check; } catch (e) {}
-  /* today's fair share (6 Dec fix): by the end of Sunday k of 4, a team pair uses at most ceil(quota x k/4) of each match type */
-  var share = null;
+  /* today's fair share. 6 Dec: by the end of Sunday k of 4, a pair uses at most ceil(quota x k/4) of each match type.
+     14 Dec (from 20 Dec): each pair and type plays quota minus 1 in all; what is left is split evenly over the Sundays left, and today's total is capped at 40 */
+  var share = null, capLeft = null, maxN = null;
   try {
-    var suns = WL.sundays(), kk = suns.indexOf(d) + 1 || 1, usedN = {};
-    fxList().forEach(function (x) { if (x.status !== "PENDING" && x.pair) { var key = WL.pairKey(x.pair[0], x.pair[1]) + "|" + (x.cat || fidParts(x.id).cat); usedN[key] = (usedN[key] || 0) + 1; } });
-    share = function (pk, cat) { var pp = pk.split("~"), key = WL.pairKey(pp[0], pp[1]) + "|" + cat; return Math.ceil(WL.QUOTA[cat] * kk / suns.length) - (usedN[key] || 0); };
-  } catch (e) { share = null; }
+    var suns = WL.sundays(), kk = suns.indexOf(d) + 1 || 1, usedN = {}, onToday = 0;
+    fxList().forEach(function (x) { if (x.status !== "PENDING" && x.pair) { var key = WL.pairKey(x.pair[0], x.pair[1]) + "|" + (x.cat || fidParts(x.id).cat); usedN[key] = (usedN[key] || 0) + 1; if (x.date === d) onToday++; } });
+    if (d >= SKIP_FROM) {
+      var Ls = suns.length - kk + 1, R = {}, base = {}, tot = 0, sumBase = 0, prs = WL.pairs ? WL.pairs() : [];
+      prs.forEach(function (p) { CATS.forEach(function (c) { var key = WL.pairKey(p[0], p[1]) + "|" + c, r = Math.max(0, QUOTA[c] - SKIP - (usedN[key] || 0)); R[key] = r; tot += r; }); });
+      /* today's target: an even split of what is left, never more than 40 for the whole day */
+      var target = Math.min(DAYCAP, Math.ceil(tot / Ls)), pairLeft = {};
+      Object.keys(R).forEach(function (key) { base[key] = Math.floor(R[key] / Ls); sumBase += base[key]; var pk = key.split("|")[0]; pairLeft[pk] = (pairLeft[pk] || 0) + R[key]; });
+      /* the odd ones go first to the pairs with the most matches left */
+      var odd = Object.keys(R).filter(function (key) { return R[key] - base[key] * Ls > 0; }).sort(function (x, y) { var px = x.split("|")[0], py = y.split("|")[0]; return pairLeft[py] - pairLeft[px] || (R[y] - base[y] * Ls) - (R[x] - base[x] * Ls) || (x < y ? -1 : 1); });
+      for (var i = 0; i < odd.length && sumBase < target; i++) { base[odd[i]]++; sumBase++; }
+      share = function (pk, cat) { var pp = pk.split("~"), key = WL.pairKey(pp[0], pp[1]) + "|" + cat; return base[key] || 0; };
+      capLeft = function (pk, cat) { var pp = pk.split("~"), key = WL.pairKey(pp[0], pp[1]) + "|" + cat; return R[key] || 0; };
+      maxN = Math.max(0, DAYCAP - onToday);
+    } else share = function (pk, cat) { var pp = pk.split("~"), key = WL.pairKey(pp[0], pp[1]) + "|" + cat; return Math.ceil(WL.QUOTA[cat] * kk / suns.length) - (usedN[key] || 0); };
+  } catch (e) { share = null; capLeft = null; maxN = null; }
   var urg = urgency(d);
-  var r = plan({ urg: urg, dayMax: DAYMAX_DEF, share: share, teams: decTeams(), squads: sq, gender: gender, present: pr.present, fx: fxList(), lines: LINES.filter(function (l) { return l.date === d; }), seen: PASTATT || {}, slots: rows, courts: nCourts(), check: chk, tname: tname });
+  var r = plan({ urg: urg, dayMax: DAYMAX_DEF, share: share, capLeft: capLeft, maxN: maxN, teams: decTeams(), squads: sq, gender: gender, present: pr.present, fx: fxList(), lines: LINES.filter(function (l) { return l.date === d; }), seen: PASTATT || {}, slots: rows, courts: nCourts(), check: chk, tname: tname });
   r.src = pr.src; r.present = pr.present; r.date = d; r.t0 = openAt(d) + t0 * GAME_MIN * 60000; r.fixtures = fxList().length;
   return r;
 }
