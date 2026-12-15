@@ -19,7 +19,8 @@ var CAT = {
   md: { n: "Men's Doubles", sh: "MD", size: 2, need: ["m", "m"] },
   xd: { n: "Mixed Doubles", sh: "XD", size: 2, need: ["m", "f"] }
 };
-var QUOTA = { ms: 12, ws: 3, md: 8, xd: 4 };           /* slots per team pair: 27 a pair, 162 in all */
+var QUOTA = { ms: 12, ws: 3, md: 8, xd: 4 };
+var SKIPPED = 24;                                        /* 14 Dec: from 20 Dec every pair of teams plays one fewer of each type (6 pairs x 4 = 24 not played, 0 points) */           /* slots per team pair: 27 a pair, 162 in all */
 /* points in eighths: dominant win, standard win, competitive loss, close loss, walkover win, shared (each) */
 var PTS = {
   ms: { dominant: 42, standard: 36, competitive: 6, close: 12, walkover: 36, shared: 18, loss: 0 },
@@ -206,10 +207,12 @@ function attendanceFor(c) { return 3 * (Math.min(3, c.men) + Math.min(1, c.women
 function attendancePts(date, team) { return attendanceFor(attCount(date, team)); }
 
 /* ---------- app (weekend games) points ---------- */
-function appPts(team) {
+/* cut (optional "YYYY-MM-DD"): count only weekends whose Sunday is before that day */
+function wkBefore(wk, cut) { if (!cut) return true; var d = new Date(String(wk) + "T00:00:00Z"); if (isNaN(d)) return true; d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10) < cut; }
+function appPts(team, cut) {
   var tot = 0;
   Object.keys(ST.SC).forEach(function (wk) {
-    var d = ST.SC[wk]; if (!d || !(d.dec || String(wk).indexOf(SK) === 0)) return;
+    var d = ST.SC[wk]; if (!d || !(d.dec || String(wk).indexOf(SK) === 0) || !wkBefore(wk, cut)) return;
     var v = d.teams && d.teams[team]; if (v == null) return;
     var n = typeof v === "number" ? v : v && typeof v.tot === "number" ? v.tot : 0;
     tot += n;
@@ -218,10 +221,10 @@ function appPts(team) {
 }
 
 /* trivia and bauble parts of the app points (Board shows them in separate columns) */
-function appSplit(team) {
+function appSplit(team, cut) {
   var tr = 0, bb = 0;
   Object.keys(ST.SC).forEach(function (wk) {
-    var d = ST.SC[wk]; if (!d || !(d.dec || String(wk).indexOf(SK) === 0)) return;
+    var d = ST.SC[wk]; if (!d || !(d.dec || String(wk).indexOf(SK) === 0) || !wkBefore(wk, cut)) return;
     var v = d.teams && d.teams[team]; if (v == null) return;
     if (typeof v === "number") { tr += v; return; }
     var b0 = typeof v.baub === "number" ? v.baub : 0; bb += b0; tr += (typeof v.tot === "number" ? v.tot : 0) - b0;
@@ -230,13 +233,16 @@ function appSplit(team) {
 }
 
 /* ---------- standings ---------- */
-function standings() {
-  return memo("st", function () {
+function standings() { return memo("st", function () { return standAt(null); }); }
+/* the tables as they stood before a day ("YYYY-MM-DD"), or now when cut is null */
+function standAt(cut) {
+  {
     var sq = squads(), tm = {}, ind = {};
     TEAMS.forEach(function (t) { tm[t] = { team: t, fx: 0, k: { ms: 0, ws: 0, md: 0, xd: 0 }, played: 0, w: 0, l: 0, wo: 0, sh: 0, att: 0, app: 0, total: 0 }; });
     TEAMS.forEach(function (t) { sq[t].forEach(function (id) { ind[id] = { id: id, team: t, g: gender(id), e: 0, mp: 0, w: 0, l: 0 }; }); });
     fxList().forEach(function (f) {
       if (!LIVE[f.status] || !f.pair || !f.res) return;
+      if (cut && !(f.date && f.date < cut)) return;
       f.pair.forEach(function (t, i) {
         if (!tm[t]) return;
         var e = +f.res[t] || 0; tm[t].fx += e; tm[t].k[f.cat] += e;
@@ -249,8 +255,8 @@ function standings() {
         });
       });
     });
-    seasonSundays().forEach(function (d) { TEAMS.forEach(function (t) { tm[t].att += attendancePts(d, t); }); });
-    TEAMS.forEach(function (t) { var x = tm[t]; x.app = appPts(t); var sp0 = appSplit(t); x.triv = sp0.triv; x.baub = sp0.baub; x.fxPts = x.fx / 8; x.total = x.fx / 8 + x.att + x.app; x.fxShow = fmt(x.fx); x.totalShow = fmtN(x.total); });
+    seasonSundays().forEach(function (d) { if (cut && d >= cut) return; TEAMS.forEach(function (t) { tm[t].att += attendancePts(d, t); }); });
+    TEAMS.forEach(function (t) { var x = tm[t]; x.app = appPts(t, cut); var sp0 = appSplit(t, cut); x.triv = sp0.triv; x.baub = sp0.baub; x.fxPts = x.fx / 8; x.total = x.fx / 8 + x.att + x.app; x.fxShow = fmt(x.fx); x.totalShow = fmtN(x.total); });
     function rank(list, f) { list.sort(function (a, b) { return f(b) - f(a) || (b.w || 0) - (a.w || 0); }); var r = 0, prev = null; list.forEach(function (x, i) { var v = f(x); if (prev === null || v !== prev) r = i + 1; x.rk = r; prev = v; }); return list; }
     var teams = rank(TEAMS.map(function (t) { return tm[t]; }), function (x) { return x.total; });
     var ms = rank(Object.keys(ind).map(function (k) { return ind[k]; }).filter(function (x) { return x.g === "m" && (x.mp || sq[x.team].indexOf(x.id) >= 0); }), function (x) { return x.e; });
@@ -260,8 +266,22 @@ function standings() {
     var xd = rank(TEAMS.map(function (t) { return { team: t, e: tm[t].k.xd, pts: tm[t].k.xd / 8, show: fmt(tm[t].k.xd) }; }), function (x) { return x.e; });
     var lf = pairs().map(function (p) { var o = { pair: p, key: pairKey(p[0], p[1]) }; CATS.forEach(function (c) { o[c] = left(p, c); }); o.all = CATS.reduce(function (s, c) { return s + o[c]; }, 0); return o; });
     return { teams: teams, ms: ms, ws: ws, md: md, xd: xd, left: lf, byTeam: tm };
+  }
+}
+/* 13 Dec: places moved since before the latest day with results. +n = up n places, -n = down. 0 when new, level or nothing to compare. */
+function moves() {
+  return memo("mv", function () {
+    var ds = {}; fxList().forEach(function (f) { if (LIVE[f.status] && f.date) ds[f.date] = 1; });
+    var dl = Object.keys(ds).sort(); if (dl.length < 2) return null;
+    var cut = dl[dl.length - 1], now = standings(), was = standAt(cut), out = { teams: {}, ms: {}, ws: {}, md: {}, xd: {} };
+    var cmp = function (k, key, ok) { var pv = {}; was[k].forEach(function (x) { if (ok(x)) pv[x[key]] = x.rk; }); now[k].forEach(function (x) { if (pv[x[key]] != null && ok(x)) out[k][x[key]] = pv[x[key]] - x.rk; }); };
+    cmp("teams", "team", function (x) { return x.total > 0; });
+    cmp("ms", "id", function (x) { return x.mp > 0; }); cmp("ws", "id", function (x) { return x.mp > 0; });
+    cmp("md", "team", function (x) { return x.e > 0; }); cmp("xd", "team", function (x) { return x.e > 0; });
+    out.since = cut; return out;
   });
 }
+function move(k, key) { var m = moves(); return m && m[k] && m[k][key] || 0; }
 
 /* ---------- trivia pick results (used by games.js) ---------- */
 /* q: a pick question; sun: "YYYY-MM-DD". Returns {i: 0|1|-1, why} or null when that Sunday has no results yet */
@@ -298,7 +318,7 @@ window.WL = {
   pts: pts, judge: judge, validScore: validScore, kindOf: kindOf,
   caps: CAPS, capOf: capOf, usage: usage, msMet: msMet, msPlayed: msPlayed, check: check,
   attendancePts: attendancePts, attCount: attCount, playedOn: playedOn, dayFinal: dayFinal, attendanceFor: attendanceFor, appPts: appPts, appSplit: appSplit,
-  standings: standings, pickResult: pickResult,
+  standings: standings, standAt: standAt, SKIPPED: SKIPPED, moves: moves, move: move, pickResult: pickResult,
   pairKey: pairKey, pairs: pairs, fid: fid, slots: slots, left: left, squads: squads, teamOf: teamOf, gender: gender, men: men, women: women, sundays: seasonSundays,
   fmt: fmt, fmtN: fmtN, slDate: slDate, now: nowMs,
   start: start, ready: ready, ver: function () { return VER; },
