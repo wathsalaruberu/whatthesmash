@@ -264,7 +264,7 @@ function attBox() {
   var mine = function (id) { return LD || (CT && sq[CT].indexOf(id) >= 0); };
   var dirty = JSON.stringify(sortObj(d, mine)) !== JSON.stringify(sortObj(attSaved(date), mine));
   var h = '<div class="dlg-sec"><h3>Sunday attendance<small>' + (saved ? (dirty ? "Changed, not saved" : "Saved") : "Not saved yet") + '</small></h3><div class="dlg-card"><div class="dlg-chips">' +
-    WL.sundays().map(function (s) { return '<button type="button" class="dlg-chip' + (s === date ? " on" : "") + '" data-act="wlattd" data-v="' + s + '">' + esc(dLabel(s)) + "</button>"; }).join("") + "</div>" +
+    WL.sundays().filter(function (s) { return LD || !dayFinal(s) || s === date; }).map(function (s) { return '<button type="button" class="dlg-chip' + (s === date ? " on" : "") + '" data-act="wlattd" data-v="' + s + '">' + esc(dLabel(s)) + "</button>"; }).join("") + "</div>" +
     '<span class="dlg-note">Tap once: here. Tap again: on the way (their matches wait lower in the list, no turn-up points yet). Tap again: not here. Each team gets 3 points a man (up to 3) and 3 for a woman (up to 1): 12 at most.' + (CT ? " You can mark your own team." : "") + "</span>";
   TEAMS.forEach(function (t) {
     if (!LD && t !== CT) return;
@@ -417,9 +417,9 @@ function dayCard(date, info) {
   if (!tkList(date).length && date >= t0) {
     var inf = info || (F.dayInfo ? F.dayInfo(date) : null) || {};
     return '<div class="dlg-sec"><h3>' + (date === t0 ? "Today" : "Next day") + '<small>' + (k0 === su0.length ? "Deciding day" : "Day " + k0 + " of " + su0.length) + '</small></h3><div class="dlg-pday dlg-next" style="cursor:default"><span class="dt">Sun<b>' + (+p0[2]) + "</b>" + MON[+p0[1] - 1] + '</span><span class="t"><b>Day ' + k0 + " · Sunday " + (+p0[2]) + " " + MON[+p0[1] - 1] + "</b><small>" + esc((inf.time ? inf.time + (inf.end ? " – " + inf.end : "") : "3:00 pm – 6:00 pm") + " · " + (inf.venue || "Shuttle Arena")) + "</small><small>" + (date === t0 ? "Today's matches start at 3 PM." : "Today's matches open here on the day.") + "</small></span></div>" +
-      (lead() ? '<button type="button" class="btn big" data-act="tkgo" data-v="' + date + '">' + (date === t0 ? "Open today's matches" : "Open Day " + k0 + "'s matches") + "</button>" : "") + "</div>";
+      (lead() || capT() ? '<button type="button" class="btn big" data-act="tkgo" data-v="' + date + '">' + (date === t0 ? "Open today's matches" : "Open Day " + k0 + "'s matches") + "</button>" : "") + cwBlock(date) + "</div>";
   }
-  if (tkList(date).length) return tkBody(date, false) + (lead() ? '<button type="button" class="dlg-link" data-act="wlgo" data-v="tracker" style="margin-top:12px"><span>Full screen<small>For a tablet held sideways</small></span><b>›</b></button>' : "");
+  if (tkList(date).length) return (capT() && !lead() && !dayFinal(date) ? '<button type="button" class="dlg-link" data-act="tkgo" data-v="' + date + '" style="margin-bottom:12px"><span>Attendance, top up and more<small>Mark late arrivals, add matches for them, move the unplayed at the end</small></span><b>›</b></button>' : "") + tkBody(date, false) + (lead() ? '<button type="button" class="dlg-link" data-act="wlgo" data-v="tracker" style="margin-top:12px"><span>Full screen<small>For a tablet held sideways</small></span><b>›</b></button>' : "");
   var pl = fxAll().filter(function (f) { return f.status === "PLAYED" && f.date === date; });
   return '<div class="dlg-sec"><h3>Day ' + k0 + provTag(date) + '<small>' + esc(dLabel(date)) + " · " + pl.length + " played</small></h3>" + (pl.length ? '<div class="dlg-card">' + pl.map(function (f) { return resRow(f, false); }).join("") + "</div>" : "") + "</div>";
 }
@@ -860,7 +860,7 @@ function tkDate() { var su = WL.sundays(), t = today(); if (TK.date && su.indexO
 function tkList(d) { return fxAll().filter(function (f) { return f.date === d && (f.status === "SCHEDULED" || f.status === "PLAYED" || f.status === "WALKOVER"); }); }
 function tkDone(f) { return f.status === "PLAYED" || f.status === "WALKOVER"; }
 function tkSorted(d) {
-  var L = tkList(d), done = L.filter(tkDone).sort(function (a, b) { return (a.recAt || 0) - (b.recAt || 0) || (a.id < b.id ? -1 : 1); }), otw = tkOtw(d), todo = L.filter(function (f) { return f.status === "SCHEDULED"; }).sort(function (a, b) { return (tkWaits(a, otw) ? 1 : 0) - (tkWaits(b, otw) ? 1 : 0) || (a.slot == null ? 9999 : +a.slot) - (b.slot == null ? 9999 : +b.slot) || (a.id < b.id ? -1 : 1); });
+  var L = tkList(d), done = L.filter(tkDone).sort(function (a, b) { return (a.recAt || 0) - (b.recAt || 0) || (a.id < b.id ? -1 : 1); }), otw = tkOtw(d), todo = L.filter(function (f) { return f.status === "SCHEDULED"; }).sort(function (a, b) { return (tkWaits(a, otw) && !a.upAt ? 1 : 0) - (tkWaits(b, otw) && !b.upAt ? 1 : 0) || (a.slot == null ? 9999 : +a.slot) - (b.slot == null ? 9999 : +b.slot) || (a.id < b.id ? -1 : 1); });
   return { done: done, todo: todo };
 }
 function tkNextSlot(d) { var m = -1; tkList(d).forEach(function (f) { if (f.slot != null && +f.slot > m) m = +f.slot; }); return Math.floor(m) + 1; }
@@ -924,7 +924,7 @@ function tkBody(d, full) {
     var CW = carriedTo(d).filter(function (x) { var f = x.f, sd = x.m.side || {}; return (!fc || f.cat === fc) && (!ft || f.pair[0] === ft || f.pair[1] === ft) && (!fp || [f.pair[0], f.pair[1]].some(function (t) { return (sd[t] || []).indexOf(fp) >= 0; })); });
     if (CW.length) h += '<div class="tk-mvh">Moved here from earlier Sundays · ' + CW.length + '</div><div class="tk-list">' + CW.map(function (x) { return mvCard(x.f, x.m, x.r === 2 ? "From " + dLabel(x.m.d) + " · goes at the end of the list" : "From " + dLabel(x.m.d) + " · goes near the top of the list"); }).join("") + "</div>";
   }
-  if (!ro) h += (full ? '<div class="tk-foot">' : '<div class="tk-foot" style="position:static">') + '<button type="button" data-act="tkadd" data-v="' + d + '">+ Add match</button><button type="button" class="go" data-act="tkcopy" data-v="' + d + '">Copy results</button></div>' +
+  if (!ro && (LD || !dayFinal(d))) h += (full ? '<div class="tk-foot">' : '<div class="tk-foot" style="position:static">') + '<button type="button" data-act="tkadd" data-v="' + d + '">+ Add match</button><button type="button" class="go" data-act="tkcopy" data-v="' + d + '">Copy results</button></div>' +
     (n1 && full ? '<button type="button" class="dlg-more" data-act="tkclear" data-v="' + d + '">Move the ' + n1 + " unplayed to a later Sunday</button>" : "");
   if (LD && full) { var su0 = WL.sundays(); if (d === su0[su0.length - 1] && settleOpen()) { var nl = settleList().length; if (nl) h += '<div class="tk-step"><b>Settle unplayed matches</b><span>' + nl + " matches weren't played this month. The app suggests a walkover or shared points for each; you check and save.</span><button type=\"button\" class=\"btn sm\" data-act=\"tksettle\">Settle " + nl + " matches</button></div>"; } }
   if (LD && full && n2 && d <= today()) {
@@ -983,6 +983,8 @@ function tkMake(d) {
 /* one queue for all courts: the next few matches never share a player, and each player gets a rest when possible; match types mixed through the day */
 function movedOff(d) { var o = []; fxAll().forEach(function (f) { if (!f.pair || !window.WLC || !WLC.moveWhys) return; if (f.date === d) return; WLC.moveWhys(f).forEach(function (m) { if (m.d === d) o.push({ f: f, m: m }); });   /* a match moved and then put back and played the same day is not "moved" */ }); return o.sort(function (a, b) { var pa = a.f.pair.join("~"), pb = b.f.pair.join("~"); return (pa < pb ? -1 : pa > pb ? 1 : 0) || CATS.indexOf(a.f.cat) - CATS.indexOf(b.f.cat) || (a.f.id < b.f.id ? -1 : 1); }); }
 /* still-unplayed matches whose last move was off an earlier Sunday: shown on this and later Sundays (not on past ones). Time and injury first, absence last. */
+/* 16 Dec: the "Next day" card also lists matches waiting from earlier Sundays, for everyone */
+function cwBlock(d) { var CW = carriedTo(d); if (!CW.length) return ""; tkCss(); return '<div class="tk-mvh">Moved here from earlier Sundays · ' + CW.length + '</div><div class="tk-list">' + CW.map(function (x) { return mvCard(x.f, x.m, x.r === 2 ? "From " + dLabel(x.m.d) + " · goes at the end of the list" : "From " + dLabel(x.m.d) + " · goes near the top of the list"); }).join("") + "</div>"; }
 function carriedTo(d) { var o = []; if (!window.WLC || !WLC.moveWhys || d < today()) return o; fxAll().forEach(function (f) { if (!f.pair || f.status !== "PENDING" || f.date === d) return; var w = WLC.moveWhys(f), m = w[w.length - 1]; if (m && m.d < d) o.push({ f: f, m: m, r: m.why === "absent" ? 2 : 0 }); }); return o.sort(function (a, b) { var pa = a.f.pair.join("~"), pb = b.f.pair.join("~"); return a.r - b.r || (pa < pb ? -1 : pa > pb ? 1 : 0) || CATS.indexOf(a.f.cat) - CATS.indexOf(b.f.cat) || (a.f.id < b.f.id ? -1 : 1); }); }
 function mvCard(f, m, note) {
   var a = f.pair[0], b = f.pair[1], sd = m.side || {}, has = (sd[a] || []).length || (sd[b] || []).length, now;
@@ -1057,7 +1059,7 @@ function tkUp(id) {
   var td = tkSorted(f.date).todo, first = td[0];
   if (!first || first.id === id) return toast("It's already next.");
   closeSheet();
-  fxUp(f, { slot: (first.slot == null ? 0 : +first.slot) - 0.5 }, "Moved up to play next").then(function () { toast("Moved to the top of the list"); }, oops);
+  fxUp(f, { slot: (first.slot == null ? 0 : +first.slot) - 0.5, upAt: Date.now() }, "Moved up to play next").then(function () { toast("Moved to the top of the list"); }, oops);
 }
 function tkAddSheet(d, pairK, cat) {
   if (!helper()) return;
