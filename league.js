@@ -920,6 +920,9 @@ function tkBody(d, full) {
   if (flt === "all") {
     var MV = movedOff(d).filter(function (x) { var f = x.f, sd = x.m.side || {}; return (!fc || f.cat === fc) && (!ft || f.pair[0] === ft || f.pair[1] === ft) && (!fp || [f.pair[0], f.pair[1]].some(function (t) { return (sd[t] || []).indexOf(fp) >= 0; })); });
     if (MV.length) h += '<div class="tk-mvh">Moved to a later Sunday · ' + MV.length + '</div><div class="tk-list">' + MV.map(function (x) { return mvCard(x.f, x.m); }).join("") + "</div>";
+    /* 16 Dec: matches moved off earlier Sundays and waiting for this one */
+    var CW = carriedTo(d).filter(function (x) { var f = x.f, sd = x.m.side || {}; return (!fc || f.cat === fc) && (!ft || f.pair[0] === ft || f.pair[1] === ft) && (!fp || [f.pair[0], f.pair[1]].some(function (t) { return (sd[t] || []).indexOf(fp) >= 0; })); });
+    if (CW.length) h += '<div class="tk-mvh">Moved here from earlier Sundays · ' + CW.length + '</div><div class="tk-list">' + CW.map(function (x) { return mvCard(x.f, x.m, x.r === 2 ? "From " + dLabel(x.m.d) + " · goes at the end of the list" : "From " + dLabel(x.m.d) + " · goes near the top of the list"); }).join("") + "</div>";
   }
   if (!ro) h += (full ? '<div class="tk-foot">' : '<div class="tk-foot" style="position:static">') + '<button type="button" data-act="tkadd" data-v="' + d + '">+ Add match</button><button type="button" class="go" data-act="tkcopy" data-v="' + d + '">Copy results</button></div>' +
     (n1 && full ? '<button type="button" class="dlg-more" data-act="tkclear" data-v="' + d + '">Move the ' + n1 + " unplayed to a later Sunday</button>" : "");
@@ -979,13 +982,16 @@ function tkMake(d) {
 }
 /* one queue for all courts: the next few matches never share a player, and each player gets a rest when possible; match types mixed through the day */
 function movedOff(d) { var o = []; fxAll().forEach(function (f) { if (!f.pair || !window.WLC || !WLC.moveWhys) return; if (f.date === d) return; WLC.moveWhys(f).forEach(function (m) { if (m.d === d) o.push({ f: f, m: m }); });   /* a match moved and then put back and played the same day is not "moved" */ }); return o.sort(function (a, b) { var pa = a.f.pair.join("~"), pb = b.f.pair.join("~"); return (pa < pb ? -1 : pa > pb ? 1 : 0) || CATS.indexOf(a.f.cat) - CATS.indexOf(b.f.cat) || (a.f.id < b.f.id ? -1 : 1); }); }
-function mvCard(f, m) {
+/* still-unplayed matches whose last move was off an earlier Sunday: shown on this and later Sundays (not on past ones). Time and injury first, absence last. */
+function carriedTo(d) { var o = []; if (!window.WLC || !WLC.moveWhys || d < today()) return o; fxAll().forEach(function (f) { if (!f.pair || f.status !== "PENDING" || f.date === d) return; var w = WLC.moveWhys(f), m = w[w.length - 1]; if (m && m.d < d) o.push({ f: f, m: m, r: m.why === "absent" ? 2 : 0 }); }); return o.sort(function (a, b) { var pa = a.f.pair.join("~"), pb = b.f.pair.join("~"); return a.r - b.r || (pa < pb ? -1 : pa > pb ? 1 : 0) || CATS.indexOf(a.f.cat) - CATS.indexOf(b.f.cat) || (a.f.id < b.f.id ? -1 : 1); }); }
+function mvCard(f, m, note) {
   var a = f.pair[0], b = f.pair[1], sd = m.side || {}, has = (sd[a] || []).length || (sd[b] || []).length, now;
   if (f.status === "PLAYED") now = "Played on " + dLabel(f.date) + " · " + scoreLine(f);
   else if (f.status === "SCHEDULED") now = "On the list for " + dLabel(f.date);
   else if (f.status === "WALKOVER") now = "Walkover to " + tname((f.res[a] || 0) > 0 ? a : b);
   else if (f.status === "SHARED") now = "Shared points";
   else now = "Still to play";
+  if (note) now = note;
   return '<div class="tk-mv"><div class="tk-mvt"><span class="tk-b" style="--cc:' + TKCOL[f.cat] + '">' + esc((CAT[f.cat].sh || f.cat).toUpperCase()) + "</span><b>" + esc(tname(a)) + " v " + esc(tname(b)) + '</b><span class="why ' + esc(m.why) + '">' + esc(m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time") + "</span></div>" +
     (has ? '<div class="tk-mvp">' + esc(names(sd[a])) + " v " + esc(names(sd[b])) + "</div>" : '<div class="tk-mvp dim">Players not recorded</div>') + '<div class="tk-mvn">' + esc(now) + "</div></div>";
 }
