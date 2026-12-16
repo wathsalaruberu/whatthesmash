@@ -367,6 +367,13 @@ function captainBlock() {
     '<button type="button" class="btn sm ghost" data-act="wlcLines">Line-up ideas' + (lines.length ? " (" + lines.length + ")" : "") + "</button>" + (window.WL && WL.limitsSheet ? '<button type="button" class="btn sm ghost" data-act="wllimits" data-v="' + t + '">Limits left</button>' : "") + "</div>" +
     '<span class="wlc-lock">🔒 Sealed: only you can see this until Sunday 3 PM. The Club Lead can\'t see it either.</span></div>';
 }
+/* 16 Dec: on match day a captain gets the same way into today's matches as the Club Lead */
+function capDayBlock() {
+  if (isLeadish() || !capTeam()) return "";
+  var d = matchDay(); if (!d || now() >= at(addDays(d, 1), 0, 0)) return "";
+  return '<div class="card wlc"><span class="wlc-k">Match day · ' + esc(dayLabel(d)) + '</span><b class="wlc-t">Today\'s matches</b><span class="small muted">Attendance, the list, scores, players and moving matches.</span>' +
+    '<div class="wlc-row"><button type="button" class="btn sm" data-act="wlgo" data-v="tracker">Today\'s matches</button></div></div>';
+}
 function leadBlock() {
   if (!isLeadish()) return "";
   var d = matchDay(); if (!d) return "";
@@ -385,7 +392,7 @@ function urgency(d) {
   return o;
 }
 function captainCard() {
-  try { css(); ensure(); return captainBlock() + leadBlock(); } catch (e) { console.warn("league-captain", e); return ""; }
+  try { css(); ensure(); return capDayBlock() + captainBlock() + leadBlock(); } catch (e) { console.warn("league-captain", e); return ""; }
 }
 
 /* ---------- sheets ---------- */
