@@ -162,7 +162,7 @@ function render() {
   if (!READY.fx) { $("note").textContent = "Loading…"; $("app").innerHTML = ""; return; }
   var L = FX.filter(function (f) { return f.pair && (f.status === "SCHEDULED" || f.status === "PLAYED" || f.status === "WALKOVER"); });
   var done = L.filter(function (f) { return f.status !== "SCHEDULED"; }).sort(function (a, b) { return (b.recAt || 0) - (a.recAt || 0); });
-  var todo = L.filter(function (f) { return f.status === "SCHEDULED"; }).sort(function (a, b) { return (waits(a) ? 1 : 0) - (waits(b) ? 1 : 0) || (a.slot == null ? 9999 : +a.slot) - (b.slot == null ? 9999 : +b.slot) || (a.id < b.id ? -1 : 1); });
+  var todo = L.filter(function (f) { return f.status === "SCHEDULED"; }).sort(function (a, b) { return (waits(a) && !a.upAt ? 1 : 0) - (waits(b) && !b.upAt ? 1 : 0) || (a.slot == null ? 9999 : +a.slot) - (b.slot == null ? 9999 : +b.slot) || (a.id < b.id ? -1 : 1); });
   $("note").textContent = !L.length ? "The list for " + dLabel(d) + " isn't out yet. It's made at the venue from 3 PM." : (ATT.confirmed ? "Day confirmed. Results are final." : todo.length + " to play · " + done.length + " played") + " · Match points only";
   if (!L.length) { $("app").innerHTML = '<div class="empty">No matches on the list yet.</div>' + cwHtml(d); return; }
   var tp = {}; TEAMS.forEach(function (t) { tp[t] = 0; }); done.forEach(function (f) { f.pair.forEach(function (t) { if (tp[t] != null) tp[t] += +((f.res || {})[t]) || 0; }); });
