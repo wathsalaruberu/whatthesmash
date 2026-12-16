@@ -23,8 +23,9 @@ var CAPS = { ms: { m: [12, 4] }, md: { m: [16, 6] }, xd: { m: [4, null], f: [12,
 var START_H = 15, END_H = 18, GAME_MIN = 10, COURTS = 3;
 var MAXLINES = 12;
 var DAYMAX_DEF = 7;
-/* 14 Dec: about 40 matches fit in a Sunday. From Day 3 every pair of teams plays one fewer of each match type (the 24 that can't fit, shared equally), and the rest is split evenly over the Sundays left */
-var DAYCAP = 40, SKIP_FROM = "2026-12-20", SKIP = 1;                                    /* most matches one player gets on today's list (women on one-woman teams need about 7 a Sunday) */
+/* 16 Dec: at most 40 matches fit in a Sunday (fewer if fewer players come). From Day 3 what is left is split evenly over the Sundays left, up to 40 a day.
+   Nothing is cut in advance: whatever is still unplayed after the last Sunday is settled then (Club Lead: Settle unplayed matches). */
+var DAYCAP = 40, SKIP_FROM = "2026-12-20", SKIP = 0;                                    /* most matches one player gets on today's list (women on one-woman teams need about 7 a Sunday) */
 
 /* ---------- time ---------- */
 function now() { return Date.now() + (window.__wgSkew || 0); }
@@ -79,14 +80,46 @@ function fxList() {
 }
 function fidParts(fid) { var p = String(fid || "").split("_"); return { pair: (p[0] || "").split("~"), cat: p[1], n: +p[2] || 0 }; }
 /* pending slots per pair+cat, lowest number first. Before the Lead creates the fixtures, every slot counts as pending (same ids). */
+/* 16 Dec: why a match was moved. "time" (ran out of time) and "injury" are replayed first; "absent" (a team's player didn't come or the team wouldn't field one) goes last.
+   New moves store moves: [{ d, why, team, side }]. The 12 moved on 13 Dec had no reason saved; the Club Lead gave them on 16 Dec (8, 9, 11, 12 not remembered: treated as time). */
+var HIST_WHY = {
+  "gladiators~samurais_md_3": { d: "2026-12-13", why: "absent", team: "samurais" },
+  "gladiators~samurais_xd_1": { d: "2026-12-13", why: "time" },
+  "gladiators~spartans_md_3": { d: "2026-12-13", why: "injury", team: "gladiators" },
+  "gladiators~spartans_md_4": { d: "2026-12-13", why: "injury", team: "gladiators" },
+  "gladiators~spartans_ms_6": { d: "2026-12-13", why: "injury", team: "gladiators" },
+  "gladiators~vikings_ms_5": { d: "2026-12-13", why: "injury", team: "gladiators" },
+  "samurais~spartans_md_3": { d: "2026-12-13", why: "absent", team: "samurais" },
+  "samurais~spartans_ms_4": { d: "2026-12-13", why: "time" },
+  "samurais~spartans_ms_5": { d: "2026-12-13", why: "time" },
+  "samurais~vikings_md_3": { d: "2026-12-13", why: "absent", team: "samurais" },
+  "spartans~vikings_ms_4": { d: "2026-12-13", why: "time" },
+  "spartans~vikings_ms_6": { d: "2026-12-13", why: "time" }
+};
+function moveWhys(x) {
+  var o = (x && x.moves || []).slice(), seen = {};
+  o.forEach(function (m) { seen[m.d] = 1; });
+  var h = x && HIST_WHY[x.id]; if (h && !seen[h.d]) { o.push(h); seen[h.d] = 1; }
+  movedOf(x).forEach(function (d) { if (!seen[d]) { o.push({ d: d, why: "time" }); seen[d] = 1; } });
+  return o.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+}
+/* 0 = replay first (time or injury), 1 = never moved, 2 = moved because of absence (last) */
+function moveRank(x) { var w = moveWhys(x); if (!w.length) return 1; return w[w.length - 1].why === "absent" ? 2 : 0; }
+/* the Sundays a match was moved away from: new moves keep movedOn; earlier ones are read from the match's history ("Not played on 13 Dec") */
+function movedOf(x) {
+  var o = (x && x.movedOn || []).slice(), MONS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+  (x && x.audit || []).forEach(function (a) { var m = /^Not played on (\d{1,2}) ([A-Z][a-z]{2})/.exec(a && a.what || ""); if (m && MONS[m[2]]) { var d = "2026-" + ("0" + MONS[m[2]]).slice(-2) + "-" + ("0" + m[1]).slice(-2); if (o.indexOf(d) < 0) o.push(d); } });
+  return o.sort();
+}
 function pendingSlots(list) {
   var o = {}, have = list && list.length;
-  if (have) list.forEach(function (x) { var f = fidParts(x.id), cat = x.cat || f.cat, pk = x.pair ? pairKey(x.pair[0], x.pair[1]) : f.pair.join("~"); if (x.status !== "PENDING") return; (o[pk + "|" + cat] = o[pk + "|" + cat] || []).push({ id: x.id, n: +x.n || f.n }); });
+  if (have) list.forEach(function (x) { var f = fidParts(x.id), cat = x.cat || f.cat, pk = x.pair ? pairKey(x.pair[0], x.pair[1]) : f.pair.join("~"); if (x.status !== "PENDING") return; (o[pk + "|" + cat] = o[pk + "|" + cat] || []).push({ id: x.id, n: +x.n || f.n, rk: moveRank(x) }); });
   else {
     var ts = decTeams();
     ts.forEach(function (a, i) { ts.slice(i + 1).forEach(function (b) { var pk = pairKey(a, b); CATS.forEach(function (c) { var arr = o[pk + "|" + c] = []; for (var n = 1; n <= QUOTA[c]; n++) arr.push({ id: pk + "_" + c + "_" + n, n: n }); }); }); });
   }
-  Object.keys(o).forEach(function (k) { o[k].sort(function (a, b) { return a.n - b.n || (a.id < b.id ? -1 : 1); }); });
+  /* 16 Dec: within each pair and type, matches moved for time or injury come first and matches moved because of absence come last */
+  Object.keys(o).forEach(function (k) { o[k].sort(function (a, b) { return (a.rk == null ? 1 : a.rk) - (b.rk == null ? 1 : b.rk) || a.n - b.n || (a.id < b.id ? -1 : 1); }); });
   return o;
 }
 
@@ -276,6 +309,9 @@ function suggestions(d) {
   } catch (e) { share = null; capLeft = null; maxN = null; }
   var urg = urgency(d);
   var r = plan({ urg: urg, dayMax: DAYMAX_DEF, share: share, capLeft: capLeft, maxN: maxN, teams: decTeams(), squads: sq, gender: gender, present: pr.present, fx: fxList(), lines: LINES.filter(function (l) { return l.date === d; }), seen: PASTATT || {}, slots: rows, courts: nCourts(), check: chk, tname: tname });
+  /* 16 Dec: moved for time or injury first in the day's order, moved because of absence last */
+  try { var FXM = {}; fxList().forEach(function (x) { FXM[x.id] = x; }); var lastOf = function (m) { return FXM[m.fid] ? moveRank(FXM[m.fid]) : 1; };
+    ["queue", "extra"].forEach(function (k) { if (r[k]) r[k] = r[k].map(function (m, i) { return [m, i]; }).sort(function (a, b) { return lastOf(a[0]) - lastOf(b[0]) || a[1] - b[1]; }).map(function (p) { return p[0]; }); }); } catch (e) {}
   r.src = pr.src; r.present = pr.present; r.date = d; r.t0 = openAt(d) + t0 * GAME_MIN * 60000; r.fixtures = fxList().length;
   return r;
 }
@@ -452,7 +488,7 @@ ACT.wlcPlan = function (v) { if (isLeadish()) setTimeout(function () { planSheet
 ACT.wlcPlay = function (v) { if (isLeadish()) play(v); };
 
 setInterval(function () { var k = SUBKEY; ensure(); if (k !== SUBKEY) redraw(); }, 30000);
-window.WLC = { captainCard: captainCard, leadCard: function () { try { css(); ensure(); return leadBlock(); } catch (e) { return ""; } }, suggestions: suggestions, plan: plan, lastPrefill: null,
+window.WLC = { movedOf: movedOf, moveWhys: moveWhys, moveRank: moveRank, captainCard: captainCard, leadCard: function () { try { css(); ensure(); return leadBlock(); } catch (e) { return ""; } }, suggestions: suggestions, plan: plan, lastPrefill: null,
   _t: { nextOpen: nextOpen, matchDay: matchDay, dueAt: dueAt, openAt: openAt, ensure: ensure, state: function () { return { SEASON: SEASON, LGD: LGD, MYAV: MYAV, MYLINES: MYLINES, AV: AV, LINES: LINES, ATT: ATT, FXD: FXD, SUBKEY: SUBKEY, OPENED: OPENED }; } } };
 redraw();
 })();
