@@ -233,6 +233,8 @@ function css() {
     ".wg-hunt .bb img.no{filter:grayscale(1) brightness(.45);opacity:.55}",
     ".wg-hunt .hills{display:block;max-width:none;width:calc(100% + 32px);margin:4px -16px 0;opacity:.9}",
     ".wg-tbl{width:100%;border-collapse:collapse;font-size:13.5px}",
+    ".wg-board{display:flex;flex-direction:column;gap:12px}", ".wg-bhero{display:flex !important;flex-direction:row !important;align-items:center;gap:12px;text-align:left}", ".wg-bhero>span:nth-child(2){flex:1;min-width:0}", ".wg-bhero b{display:block;font-family:Urbanist,Poppins,sans-serif;font-style:italic;font-weight:900;font-size:18px}",
+    ".wg-bart{display:flex;flex:none}", ".wg-bart img{width:34px;height:34px;object-fit:contain;margin-right:-6px}",
     ".wg-tbl th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:800;text-align:right;padding:4px 6px}",
     ".wg-tbl th:first-child,.wg-tbl td:first-child{text-align:left}",
     ".wg-tbl td{padding:8px 6px;border-top:1px solid var(--edge);text-align:right;font-weight:700}",
@@ -378,8 +380,7 @@ function view(vid) {
     h += qSection(wk, "Quiz", ph === "scored" ? "Results" : "Answers revealed with the scores", qz);
   }
   if (isDec(wk) || DEC.some(function (x) { return SC[x]; })) h += teamBoard(wk) + weekScores();
-  try { h += signSection(); } catch (e) {}
-  h += awards();
+  h += awards();   /* 16 Dec: New signings moved to the Teams page */
   return h;
 }
 /* ---------- the quiz: one question at a time, 15 seconds each ---------- */
@@ -525,6 +526,30 @@ function teamBoard(wk) {
     var sq = squads()[my] || [];
     h += '<div class="card"><b style="font-size:14px">' + esc(tname(my)) + " · who has opened this weekend</b><div class=\"wg-ppl\">" + sq.map(function (id) { var on = SEEN[id] && SEEN[id].open; return '<span class="' + (on ? "" : "no") + '">' + av(id) + esc(pname(id)) + (on ? " ✓" : "") + "</span>"; }).join("") + "</div></div>";
   }
+  return h + "</div>";
+}
+/* 16 Dec: Board > Trivia. One place for everyone to see trivia and bauble hunt results: team points by weekend, the season's players, each weekend and the awards race */
+var SEAALL = false;
+function seasonPlayers() {
+  var o = {}, fin = DEC.filter(function (x) { return SC[x] && SC[x].final && SC[x].pl; });
+  if (!fin.length) return "";
+  fin.forEach(function (wk) { var s = SC[wk]; Object.keys(s.pl).forEach(function (id) { var x = s.pl[id]; if (x.lead) return; var y = o[id] = o[id] || { sc: 0, right: 0, red: 0, gold: 0, first: 0, team: x.team, wks: 0 }; y.sc += x.sc || 0; y.right += (x.ot || 0) + (x.pk || 0); y.red += x.red || 0; if (x.gold) y.gold++; if (s.golden && s.golden.pid === id) y.first++; if (x.o) y.wks++; y.team = x.team || y.team; }); });
+  var rows = Object.keys(o).filter(function (id) { return A.P[id]; }).sort(function (a, b) { return o[b].sc - o[a].sc || o[b].red - o[a].red || (pname(a) < pname(b) ? -1 : 1); });
+  var show = SEAALL ? rows : rows.slice(0, 8);
+  if (!SEAALL && S.me && rows.indexOf(S.me) >= 8) show = show.concat([S.me]);
+  var h = '<div class="wg-sec"><h3>Players<small>December so far · ' + fin.length + " weekend" + (fin.length > 1 ? "s" : "") + '</small></h3><div class="card"><table class="wg-tbl wg-pls"><tr><th>Player</th><th>Trivia</th><th>Right</th><th>Red</th><th>Gold</th></tr>' +
+    show.map(function (id) { var x = o[id], r = rows.indexOf(id) + 1; return '<tr class="' + (id === S.me ? "wgme" : "") + '"><td><span class="rk">' + r + "</span>" + esc(pname(id)) + ' <i style="background:' + tdef(x.team).color + '"></i></td><td><b>' + x.sc + "</b></td><td>" + x.right + "</td><td>" + x.red + "</td><td>" + (x.first ? '<span class="wgold">+' + x.first + "</span>" : x.gold ? "✓" + (x.gold > 1 ? x.gold : "") : '<span class="muted">–</span>') + "</td></tr>"; }).join("") + "</table>" +
+    '<p class="tiny muted" style="margin:0">Trivia = points from all weekends (55 a weekend) · Right = right quiz answers and picks · Red = red baubles found · Gold: ✓ found it, +1 found it first.</p>' + (rows.length > 8 ? '<button type="button" class="wg-more" data-act="gseaall">' + (SEAALL ? "Show fewer" : "Show all " + rows.length) + "</button>" : "") + "</div></div>";
+  return h;
+}
+function board() {
+  var any = DEC.some(function (x) { return SC[x] && SC[x].final; }), wk = focusWk(), ph = phase(wk);
+  var h = '<div class="wg-board">';
+  h += '<div class="card wg-bhero"><span class="wg-bart"><img src="' + ART.tTriv + '" alt=""><img src="' + ART.red + '" alt=""><img src="' + ART.gold + '" alt=""></span><span><b>Trivia and bauble hunt</b><span class="small muted">' + (ph === "open" ? "Weekend " + (DEC.indexOf(wk) + 1) + " is open now." : "Every weekend from Friday 7 PM to Sunday 3 PM.") + '</span></span><button type="button" class="btn sm" data-act="wgplaygo">' + (ph === "open" ? "Play" : "Open") + "</button></div>";
+  if (!any) return h + '<div class="empty">Results appear here after the first weekend closes.</div></div>';
+  var tb = teamBoard(wk), cut = tb.indexOf('<div class="card"><b style="font-size:14px">');
+  if (cut > 0) tb = tb.slice(0, cut) + "</div>";
+  h += tb + seasonPlayers() + weekScores() + awards();
   return h + "</div>";
 }
 function awards() {
@@ -1190,6 +1215,8 @@ function wire() {
   ACT.gans = function (v, id) { answer(id, v); };
   ACT.gwk = function (v) { WKSEL = v; WKALL = false; render(); };
   ACT.gwkall = function () { WKALL = !WKALL; render(); };
+  ACT.gseaall = function () { SEAALL = !SEAALL; render(); };
+  ACT.wgplaygo = function () { try { go("games", ""); } catch (e) {} };
   ACT.gnav = function (v) { if (S.view === "games") { S.vid = v || ""; render(); window.scrollTo(0, 0); } else go("games", v || ""); };
   ACT.gqstart = function (v, id) { qStart(id); };
   ACT.gqans = function (v, id) { qAnswer(focusWk(), id, +v); };
@@ -1237,6 +1264,6 @@ function wire() {
   setInterval(function () { subscribe(); if (S.view === "games" && $("sheet").hidden && !document.querySelector(".wg-op.on:not([disabled])")) render(); }, 30000);
   subscribe(); redraw();
 }
-window.WG = { art: function (k) { return ART[k] || ""; }, view: view, homeCard: homeCard, homeAwards: homeAwards, auto: function () { try { autoScore(); } catch (e) {} }, after: after, _t: { decide: decide, curWk: curWk, win: win, score: score, generate: generate, spots: spots, facts: facts, at: at, state: function () { return { G: G, SC: SC, SEEN: SEEN, MINE: MINE, LGD: LGD, DRAFT: DRAFT }; } } };
+window.WG = { board: function () { try { return board(); } catch (e) { return ""; } }, signings: function () { try { return signSection(); } catch (e) { return ""; } }, art: function (k) { return ART[k] || ""; }, view: view, homeCard: homeCard, homeAwards: homeAwards, auto: function () { try { autoScore(); } catch (e) {} }, after: after, _t: { decide: decide, curWk: curWk, win: win, score: score, generate: generate, spots: spots, facts: facts, at: at, state: function () { return { G: G, SC: SC, SEEN: SEEN, MINE: MINE, LGD: LGD, DRAFT: DRAFT }; } } };
 wire();
 })();
