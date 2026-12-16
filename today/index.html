@@ -101,6 +101,14 @@ function movesOf(x) {
   (x.audit || []).forEach(function (a) { var m = /^Not played on (\d{1,2}) ([A-Z][a-z]{2})/.exec(a && a.what || ""); if (m && MONS[m[2]]) { var d = "2026-" + ("0" + MONS[m[2]]).slice(-2) + "-" + ("0" + m[1]).slice(-2); if (!seen[d]) { o.push({ d: d, why: "time" }); seen[d] = 1; } } });
   return o;
 }
+function carriedTo(d) { var o = []; if (d < todayStr()) return o; ALLFX.forEach(function (f) { if (!f.pair || f.status !== "PENDING" || f.date === d) return; var w = movesOf(f).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), m = w[w.length - 1]; if (m && m.d < d) o.push({ f: f, m: m, r: m.why === "absent" ? 2 : 0 }); }); return o.sort(function (a, b) { var pa = a.f.pair.join("~"), pb = b.f.pair.join("~"); return a.r - b.r || (pa < pb ? -1 : pa > pb ? 1 : 0) || (a.f.id < b.f.id ? -1 : 1); }); }
+function mvItem(x, nowTxt) {
+  var f = x.f, m = x.m, a = f.pair[0], b = f.pair[1], sd = m.side || {}, c = CAT[f.cat] || ["?", f.cat, "#fff"], now = nowTxt || (f.status === "PLAYED" ? "Played on " + dLabel(f.date) : f.status === "SCHEDULED" ? "On the list for " + dLabel(f.date) : f.status === "WALKOVER" ? "Walkover" : f.status === "SHARED" ? "Shared points" : "Still to play");
+  var why = m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time";
+  var has = (sd[a] || []).length || (sd[b] || []).length;
+  return '<div class="m mv"><div class="mt"><span class="c" style="--cc:' + c[2] + '">' + c[0] + "</span><span>" + esc(tname(a)) + " v " + esc(tname(b)) + '</span><span class="st ' + (m.why === "absent" ? "ab" : m.why === "injury" ? "wo" : "") + '">' + esc(why) + '</span></div><div class="mvp">' + (has ? esc(names(sd[a])) + " v " + esc(names(sd[b])) : "Players not recorded") + '</div><div class="mvn">' + esc(now) + "</div></div>";
+}
+function cwHtml(d) { var CW = carriedTo(d); return CW.length ? "<h2>Moved here from earlier Sundays<small>" + CW.length + "</small></h2>" + CW.map(function (x) { return mvItem(x, (x.r === 2 ? "From " + dLabel(x.m.d) + " · goes at the end of the list" : "From " + dLabel(x.m.d) + " · goes near the top of the list")); }).join("") : ""; }
 function movedOff(d) { var o = []; ALLFX.forEach(function (f) { if (!f.pair || f.date === d) return; movesOf(f).forEach(function (m) { if (m.d === d) o.push({ f: f, m: m }); }); }); return o; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function $(id) { return document.getElementById(id); }
@@ -156,7 +164,7 @@ function render() {
   var done = L.filter(function (f) { return f.status !== "SCHEDULED"; }).sort(function (a, b) { return (b.recAt || 0) - (a.recAt || 0); });
   var todo = L.filter(function (f) { return f.status === "SCHEDULED"; }).sort(function (a, b) { return (waits(a) ? 1 : 0) - (waits(b) ? 1 : 0) || (a.slot == null ? 9999 : +a.slot) - (b.slot == null ? 9999 : +b.slot) || (a.id < b.id ? -1 : 1); });
   $("note").textContent = !L.length ? "The list for " + dLabel(d) + " isn't out yet. It's made at the venue from 3 PM." : (ATT.confirmed ? "Day confirmed. Results are final." : todo.length + " to play · " + done.length + " played") + " · Match points only";
-  if (!L.length) { var mv0 = movedOff(d); $("app").innerHTML = '<div class="empty">No matches on the list yet.</div>'; return; }
+  if (!L.length) { $("app").innerHTML = '<div class="empty">No matches on the list yet.</div>' + cwHtml(d); return; }
   var tp = {}; TEAMS.forEach(function (t) { tp[t] = 0; }); done.forEach(function (f) { f.pair.forEach(function (t) { if (tp[t] != null) tp[t] += +((f.res || {})[t]) || 0; }); });
   var h = '<div class="tiles">' + TEAMS.slice().sort(function (x, y) { return tp[y] - tp[x]; }).map(function (t) { return '<div class="tile" style="--tc:' + tcol(t) + '">' + (CREST[t] ? '<img src="' + CREST[t] + '" alt="">' : "") + "<b>" + fmt(tp[t]) + "</b><small>" + esc(tname(t)) + "</small></div>"; }).join("") + "</div>";
   h += '<div class="flt tm"><button type="button" data-fc="" class="' + (!FC ? "on" : "") + '">All</button>' + Object.keys(CAT).map(function (c) { var n = L.filter(function (f) { return f.cat === c; }).length; return true ? '<button type="button" data-fc="' + c + '" class="' + (FC === c ? "on" : "") + '" style="--cc:' + CAT[c][2] + '">' + CAT[c][0] + " <small>" + n + "</small></button>" : ""; }).join("") + "</div>";
@@ -178,7 +186,7 @@ function render() {
     return '<div class="m mv"><div class="mt"><span class="c" style="--cc:' + c[2] + '">' + c[0] + "</span><span>" + esc(tname(a)) + " v " + esc(tname(b)) + '</span><span class="st ' + (m.why === "absent" ? "ab" : m.why === "injury" ? "wo" : "") + '">' + esc(why) + '</span></div><div class="mvp">' + (has ? esc(names(sd[a])) + " v " + esc(names(sd[b])) : "Players not recorded") + '</div><div class="mvn">' + esc(now) + "</div></div>";
   }).join("") : "";
   if (done.length && FS !== "todo") { h += "<h2>Played<small>" + D.length + (D.length !== done.length ? " of " + done.length : "") + " · latest first</small></h2>"; h += D.length ? D.map(function (f) { return card(f, 0, false); }).join("") : '<div class="empty">None for this filter.</div>'; }
-  $("app").innerHTML = h + mvHtml;
+  $("app").innerHTML = h + mvHtml + (FS === "all" && !FC && !FT && !FP ? cwHtml(d) : "");
 }
 document.addEventListener("change", function (e) { if (e.target && e.target.id === "pl") { FP = e.target.value || ""; render(); } });
 document.addEventListener("click", function (e) {
