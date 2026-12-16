@@ -729,10 +729,15 @@ function woUndo(id) {
     return fxUp(f, { status: w.status || "PENDING", side: w.side || {}, date: w.date || null, court: w.court == null ? null : w.court, slot: w.slot == null ? null : w.slot, res: {}, kind: "", reason: "", games: [], was: null, recAt: null }, "Walkover undone").then(function () { return "Walkover undone"; });
   }, { save: "Undo walkover", wait: true });
 }
+/* 16 Dec: every move to a later Sunday records why, and who was due to play */
+function whyOpts(f) { var a = f.pair[0], b = f.pair[1]; return [{ v: "time", l: "Ran out of time" }, { v: "absent|" + a, l: tname(a) + ": player didn't come / wouldn't play" }, { v: "absent|" + b, l: tname(b) + ": player didn't come / wouldn't play" }, { v: "injury|" + a, l: tname(a) + ": injury" }, { v: "injury|" + b, l: tname(b) + ": injury" }]; }
+function moveRec(f, d, v) { var p = String(v || "time").split("|"), o = { d: d, why: p[0] }; if (p[1]) o.team = p[1]; var sd = {}; (f.pair || []).forEach(function (t) { sd[t] = (f.side && f.side[t] || []).slice(); }); o.side = sd; return o; }
+function whyWord(m) { return m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "ran out of time"; }
 function dropSheet(id) {
   var f = WL.state.FX[id]; if (!f || f.status !== "SCHEDULED") return;
-  openSheet("Move to a later Sunday?", '<p class="hint">' + esc(CAT[f.cat].n) + ": " + esc(names(f.side[f.pair[0]])) + " v " + esc(names(f.side[f.pair[1]])) + ". It comes off today's list and goes back to the month's matches still to play. No points change.</p>", function () {
-    return fxUp(f, { status: "PENDING", side: {}, date: null, court: null, slot: null }, "Not played on " + dLabel(f.date) + ": back on the month's list").then(function () { return "Moved to a later Sunday"; });
+  openSheet("Move to a later Sunday?", '<p class="hint">' + esc(CAT[f.cat].n) + ": " + esc(names(f.side[f.pair[0]])) + " v " + esc(names(f.side[f.pair[1]])) + ". It comes off today's list and goes back to the month's matches still to play. No points change.</p>" + selBox("why", "Why isn't it being played?", whyOpts(f), "time") + '<p class="hint">Ran out of time or injury: played first on a later Sunday. A player who didn\'t come: played last, and if it\'s never played the other team gets a walkover.</p>', function (form) {
+    var v = form.elements.why ? form.elements.why.value : "time", mr = moveRec(f, f.date, v);
+    return fxUp(f, { status: "PENDING", side: {}, date: null, court: null, slot: null, movedOn: (f.movedOn || []).concat(f.date ? [f.date] : []), moves: (f.moves || []).concat([mr]) }, "Not played on " + dLabel(f.date) + " (" + whyWord(mr) + "; " + names(mr.side[f.pair[0]]) + " v " + names(mr.side[f.pair[1]]) + "): back on the month's list").then(function () { return "Moved to a later Sunday"; });
   }, { save: "Move it", wait: true });
 }
 function fillFromPlan() {
@@ -816,6 +821,11 @@ function tkCss() {
     ".tk-v{font-size:16px;font-weight:900;color:var(--sub);text-align:center;white-space:nowrap}",
     ".tk-v.sc{color:#fff;font-size:18px}",
     ".tk-warn{font-size:12px;font-weight:700;color:#ffc2cf;background:rgba(255,90,122,.1);border-radius:10px;padding:5px 9px}", ".tk-warn.otw{color:#ffe28a;background:rgba(244,197,66,.12)}",
+    ".st-row{background:rgba(255,255,255,.04);border-radius:14px;padding:10px 12px;margin:8px 0}", ".st-h{font-weight:800}", ".st-row small{display:block;color:var(--sub);margin:2px 0 6px}",
+    ".tk-mvh{margin:14px 2px 6px;font-weight:900;font-style:italic;font-size:15px;color:var(--sub)}", ".tk-mv{background:var(--surface);border:1px dashed rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}",
+    ".tk-mvt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}", ".tk-mvt b{font-weight:800;font-size:14px}", ".tk-mvt .why{margin-left:auto;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--sub)}",
+    ".tk-mvt .why.absent{color:#ffc2cf;background:rgba(255,90,122,.12)}", ".tk-mvt .why.injury{color:#ffe28a;background:rgba(244,197,66,.12)}",
+    ".tk-mvp{font-size:13px;font-weight:700;margin-top:6px}", ".tk-mvp.dim{color:var(--dim);font-weight:600}", ".tk-mvn{font-size:12px;font-weight:700;color:var(--lime);margin-top:4px}",
     ".tk-flt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px 0}", ".tk-flt::-webkit-scrollbar{display:none}",
     ".tk-flt button{flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1.5px solid transparent;background:rgba(255,255,255,.06);color:var(--sub);font-weight:800;font-size:13px}",
     ".tk-flt button small{font-weight:700;opacity:.8}", ".tk-flt button img{width:18px;height:18px;object-fit:contain}",
@@ -905,8 +915,14 @@ function tkBody(d, full) {
   var showD = (flt !== "todo" ? S2.done : []).filter(keep), showT = (flt !== "done" ? S2.todo : []).filter(keep);
   if (!showD.length && !showT.length) h += '<div class="empty">' + (all.length ? (fc || ft || fp ? "No matches for this filter." : "Nothing here.") : "No matches on the list for " + esc(dLabel(d)) + " yet.") + "</div>";
   else h += '<div class="tk-list">' + showD.map(function (f) { return tkCard(f, 0, ro, pres, otw); }).join("") + showT.map(function (f) { return tkCard(f, numOf[f.id], ro, pres, otw); }).join("") + "</div>";
+  /* 16 Dec: matches moved off this day, with the reason, the players due to play (saved from 16 Dec) and what happened later */
+  if (flt === "all") {
+    var MV = movedOff(d).filter(function (x) { var f = x.f, sd = x.m.side || {}; return (!fc || f.cat === fc) && (!ft || f.pair[0] === ft || f.pair[1] === ft) && (!fp || [f.pair[0], f.pair[1]].some(function (t) { return (sd[t] || []).indexOf(fp) >= 0; })); });
+    if (MV.length) h += '<div class="tk-mvh">Moved to a later Sunday · ' + MV.length + '</div><div class="tk-list">' + MV.map(function (x) { return mvCard(x.f, x.m); }).join("") + "</div>";
+  }
   if (LD) h += (full ? '<div class="tk-foot">' : '<div class="tk-foot" style="position:static">') + '<button type="button" data-act="tkadd" data-v="' + d + '">+ Add match</button><button type="button" class="go" data-act="tkcopy" data-v="' + d + '">Copy results</button></div>' +
     (n1 && full && LD ? '<button type="button" class="dlg-more" data-act="tkclear" data-v="' + d + '">Move the ' + n1 + " unplayed to a later Sunday</button>" : "");
+  if (LD && full) { var su0 = WL.sundays(); if (d === su0[su0.length - 1] && settleOpen()) { var nl = settleList().length; if (nl) h += '<div class="tk-step"><b>Settle unplayed matches</b><span>' + nl + " matches weren't played this month. The app suggests a walkover or shared points for each; you check and save.</span><button type=\"button\" class=\"btn sm\" data-act=\"tksettle\">Settle " + nl + " matches</button></div>"; } }
   if (LD && full && n2 && d <= today()) {
     var conf = WL.state.ATT[d] && WL.state.ATT[d].confirmed;
     if (dayFinal(d)) h += '<div class="tk-step"><b>Day confirmed</b><span>' + (conf ? "Results are final. " : "") + "Trivia match picks for this Sunday are scored. If you fix a result later, the points update by themselves.</span></div>";
@@ -947,6 +963,8 @@ function tkMake(d) {
   var r; try { r = WLC.suggestions(d); } catch (e) { r = null; }
   if (!r || r.sealed) return toast("The list opens at 3 PM, when the captains' lists unseal.");
   var q = (r.queue || []).concat(r.extra || []).filter(function (m) { var f = WL.state.FX[m.fid]; return f && f.status === "PENDING"; });
+  /* 16 Dec: matches moved earlier for time or injury go to the top of today's order; matches moved because of absence go to the end */
+  try { if (WLC.moveRank) q = q.map(function (m, i) { return [m, i]; }).sort(function (a, b) { return WLC.moveRank(WL.state.FX[a[0].fid]) - WLC.moveRank(WL.state.FX[b[0].fid]) || a[1] - b[1]; }).map(function (p) { return p[0]; }); } catch (e) {}
   q = tkOrder(q, nCourts());
   if (!q.length) return toast((r.blocked && r.blocked[0] ? "No legal match: " + tname(r.blocked[0].pair[0]) + " v " + tname(r.blocked[0].pair[1]) + ", " + r.blocked[0].why : "Today's share of matches is already on the list or played."));
   var base = tkNextSlot(d), cnt = {}; q.forEach(function (m) { cnt[m.cat] = (cnt[m.cat] || 0) + 1; });
@@ -959,10 +977,23 @@ function tkMake(d) {
   }, { save: "Make the list", wait: true });
 }
 /* one queue for all courts: the next few matches never share a player, and each player gets a rest when possible; match types mixed through the day */
+function movedOff(d) { var o = []; fxAll().forEach(function (f) { if (!f.pair || !window.WLC || !WLC.moveWhys) return; if (f.date === d) return; WLC.moveWhys(f).forEach(function (m) { if (m.d === d) o.push({ f: f, m: m }); });   /* a match moved and then put back and played the same day is not "moved" */ }); return o.sort(function (a, b) { var pa = a.f.pair.join("~"), pb = b.f.pair.join("~"); return (pa < pb ? -1 : pa > pb ? 1 : 0) || CATS.indexOf(a.f.cat) - CATS.indexOf(b.f.cat) || (a.f.id < b.f.id ? -1 : 1); }); }
+function mvCard(f, m) {
+  var a = f.pair[0], b = f.pair[1], sd = m.side || {}, has = (sd[a] || []).length || (sd[b] || []).length, now;
+  if (f.status === "PLAYED") now = "Played on " + dLabel(f.date) + " · " + scoreLine(f);
+  else if (f.status === "SCHEDULED") now = "On the list for " + dLabel(f.date);
+  else if (f.status === "WALKOVER") now = "Walkover to " + tname((f.res[a] || 0) > 0 ? a : b);
+  else if (f.status === "SHARED") now = "Shared points";
+  else now = "Still to play";
+  return '<div class="tk-mv"><div class="tk-mvt"><span class="tk-b" style="--cc:' + TKCOL[f.cat] + '">' + esc((CAT[f.cat].sh || f.cat).toUpperCase()) + "</span><b>" + esc(tname(a)) + " v " + esc(tname(b)) + '</b><span class="why ' + esc(m.why) + '">' + esc(m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time") + "</span></div>" +
+    (has ? '<div class="tk-mvp">' + esc(names(sd[a])) + " v " + esc(names(sd[b])) + "</div>" : '<div class="tk-mvp dim">Players not recorded</div>') + '<div class="tk-mvn">' + esc(now) + "</div></div>";
+}
 function tkOrder(q, courts) {
   var ps = function (m) { var o = []; Object.keys(m.side).forEach(function (t) { o = o.concat(m.side[t]); }); return o; };
   var cc = {}, ci = {}; q.forEach(function (m) { cc[m.cat] = (cc[m.cat] || 0) + 1; });
-  q.forEach(function (m, i) { ci[m.cat] = (ci[m.cat] || 0) + 1; m._cp = (ci[m.cat] - 0.5) / cc[m.cat]; m._i = i; m._p = ps(m); });
+  /* 16 Dec: moved for time or injury: front of the day; moved because of absence: back of the day; the rest keeps types spread out */
+  var rk = function (m) { try { return WLC.moveRank ? WLC.moveRank(WL.state.FX[m.fid]) : 1; } catch (e) { return 1; } };
+  q.forEach(function (m, i) { ci[m.cat] = (ci[m.cat] || 0) + 1; m._cp = (ci[m.cat] - 0.5) / cc[m.cat] + (rk(m) - 1); m._i = i; m._p = ps(m); });
   var left = q.slice().sort(function (a, b) { return a._cp - b._cp || a._i - b._i; }), out = [], W = Math.max(1, courts || 3), R = W + 2;
   var hit = function (m, k) { var recent = {}; out.slice(-k).forEach(function (x) { x._p.forEach(function (p) { recent[p] = 1; }); }); return m._p.filter(function (p) { return recent[p]; }).length; };
   while (left.length) {
@@ -1045,9 +1076,10 @@ function tkCopySheet(txt) { openSheet("Results", '<textarea rows="12" style="wid
 function tkClear(d) {
   var L = tkList(d).filter(function (f) { return f.status === "SCHEDULED"; });
   if (!L.length) return toast("Nothing unplayed on the list.");
-  openSheet("Move the unplayed matches?", '<p class="hint">' + L.length + " matches not played today go back to the month's list. They can be played on a later Sunday. Results already saved don't change.</p>", function () {
+  openSheet("Move the unplayed matches?", '<p class="hint">' + L.length + " matches not played today go back to the month's list. Say why for each: ran out of time or injury are played first on a later Sunday; a player who didn't come is played last, and if never played the other team gets a walkover.</p>" +
+    L.map(function (f) { return '<div class="st-row"><div class="st-h">' + esc(CAT[f.cat].n) + " · " + esc(tname(f.pair[0])) + " v " + esc(tname(f.pair[1])) + "</div><small>" + esc(names(f.side[f.pair[0]])) + " v " + esc(names(f.side[f.pair[1]])) + "</small>" + selBox("w_" + f.id, "", whyOpts(f), "time") + "</div>"; }).join(""), function (form) {
     var b = fs().batch();
-    L.forEach(function (f) { b.update(fs().doc("dlFx/" + f.id), { status: "PENDING", side: {}, date: null, court: null, slot: null, by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Not played on " + dLabel(d) + ": back on the month's list" }]) }); });
+    L.forEach(function (f) { var el = form.elements["w_" + f.id], mr = moveRec(f, d, el ? el.value : "time"); b.update(fs().doc("dlFx/" + f.id), { status: "PENDING", side: {}, date: null, court: null, slot: null, movedOn: (f.movedOn || []).concat([d]), moves: (f.moves || []).concat([mr]), by: me(), at: sv(), audit: (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Not played on " + dLabel(d) + " (" + whyWord(mr) + "; " + names(mr.side[f.pair[0]]) + " v " + names(mr.side[f.pair[1]]) + "): back on the month's list" }]) }); });
     return b.commit().then(function () { return L.length + " matches moved to a later Sunday"; });
   }, { save: "Move them", wait: true });
 }
@@ -1072,6 +1104,59 @@ ACT.tkadd = function (v) { tkAddSheet(v); };
 ACT.tkaddp = function (v) { var p = String(v).split("|"); tkAddSheet(p[0], p[1], p[2]); };
 ACT.tkcopy = function (v) { tkCopy(v); };
 ACT.tkclear = function (v) { tkClear(v); };
+ACT.tksettle = function () { settleSheet(); };
+
+/* ---------- 16 Dec: settle the matches still unplayed after the last Sunday (Club Lead) ----------
+   Moved from an earlier Sunday because one team didn't have enough players there: walkover to the team that did.
+   Anything else (both teams had players, or never reached): shared points, half a win each. The app suggests; the Club Lead confirms. */
+var NEED = { ms: { m: 1, f: 0 }, ws: { m: 0, f: 1 }, md: { m: 2, f: 0 }, xd: { m: 1, f: 1 } };
+function shortOn(t, cat, d) {
+  var a = WL.state.ATT[d], pr = a && a.present || {}, m = 0, w = 0;
+  (WL.squads()[t] || []).forEach(function (p) { if (pr[p]) { if (WL.gender(p) === "f") w++; else m++; } });
+  return m < NEED[cat].m || w < NEED[cat].f;
+}
+function settleSuggest(f) {
+  /* moved because a team's player didn't come: walkover to the other team. Moved for time or injury: shared points.
+     Never moved: checked on the last Sunday; a team without enough players there gives a walkover, otherwise shared points. */
+  var a = f.pair[0], b = f.pair[1], ws = window.WLC && WLC.moveWhys ? WLC.moveWhys(f) : [], ab = ws.filter(function (m) { return m.why === "absent" && (m.team === a || m.team === b); });
+  var abT = {}; ab.forEach(function (m) { abT[m.team] = m.d; });
+  var ks = Object.keys(abT);
+  if (ks.length === 1) { var s0 = ks[0]; return { v: "wo_" + (s0 === a ? b : a), why: tname(s0) + " player didn't come on " + dLabel(abT[s0]) }; }
+  if (ks.length > 1) return { v: "shared", why: "Both teams missed a player on different Sundays" };
+  if (ws.length) { var lw = ws[ws.length - 1]; return { v: "shared", why: "Moved from " + dLabel(lw.d) + ": " + whyWord(lw) }; }
+  var su = WL.sundays(), last = su[su.length - 1], sa = shortOn(a, f.cat, last), sb = shortOn(b, f.cat, last);
+  if (sa && !sb) return { v: "wo_" + b, why: tname(a) + " didn't have enough players on " + dLabel(last) };
+  if (sb && !sa) return { v: "wo_" + a, why: tname(b) + " didn't have enough players on " + dLabel(last) };
+  return { v: "shared", why: "Time ran out; both teams had players" };
+}
+function settleList() { return fxAll().filter(function (f) { return f.status === "PENDING" && f.pair; }).sort(function (x, y) { var px = x.pair.join("~"), py = y.pair.join("~"); return (px < py ? -1 : px > py ? 1 : 0) || CATS.indexOf(x.cat) - CATS.indexOf(y.cat) || (x.id < y.id ? -1 : 1); }); }
+function settleOpen() { var su = WL.sundays(), last = su[su.length - 1]; return !!last && today() >= last && !!(WL.dayFinal && WL.dayFinal(last)); }
+function settleSheet() {
+  if (!lead()) return;
+  if (!settleOpen()) return toast("This opens once the last Sunday is confirmed.");
+  var L = settleList(); if (!L.length) return toast("Nothing left to settle.");
+  var body = '<p class="hint">' + L.length + " matches weren't played this month. Each has a suggestion: a walkover where a team's player didn't come (or the team didn't have enough players on the last Sunday), otherwise shared points (half a win each). Change any you disagree with, then save.</p>" +
+    L.map(function (f) {
+      var s = settleSuggest(f), a = f.pair[0], b = f.pair[1];
+      return '<div class="st-row"><div class="st-h">' + esc(CAT[f.cat].n) + " · " + esc(tname(a)) + " v " + esc(tname(b)) + "</div><small>" + esc(s.why) + "</small>" +
+        selBox("s_" + f.id, "", [{ v: "wo_" + a, l: "Walkover to " + tname(a) }, { v: "wo_" + b, l: "Walkover to " + tname(b) }, { v: "shared", l: "Shared points (half each)" }, { v: "none", l: "Leave unplayed (0 each)" }], s.v) + "</div>";
+    }).join("");
+  openSheet("Settle unplayed matches", body, function (form) {
+    var b = fs().batch(), n = 0, su = WL.sundays(), last = su[su.length - 1];
+    L.forEach(function (f) {
+      var el = form.elements["s_" + f.id], v = el ? el.value : "shared", a = f.pair[0], c = f.pair[1], s = settleSuggest(f), res = {}, up;
+      if (v === "none") return;
+      if (v === "shared") { res[a] = WL.PTS[f.cat].shared; res[c] = WL.PTS[f.cat].shared; up = { status: "SHARED", kind: "shared", res: res, reason: s.why }; }
+      else { var w = v.slice(3); res[w] = WL.PTS[f.cat].walkover; res[w === a ? c : a] = 0; up = { status: "WALKOVER", kind: "walkover", res: res, reason: v === s.v ? s.why : "Settled by the Club Lead" }; }
+      up.games = []; up.settled = last; up.recAt = Date.now(); up.was = { status: "PENDING" }; up.by = me(); up.at = sv();
+      up.audit = (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Settled after the last Sunday: " + (up.status === "SHARED" ? "shared points" : "walkover to " + tname(v.slice(3))) }]);
+      b.update(fs().doc("dlFx/" + f.id), up); n++;
+    });
+    if (!n) return Promise.resolve("Nothing changed");
+    return b.commit().then(function () { return n + " matches settled"; });
+  }, { save: "Save all", wait: true });
+}
+
 
 
 /* ---------- Paste results (Club Lead): check a whole day's results, then save them in one go ---------- */
