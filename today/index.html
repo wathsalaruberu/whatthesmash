@@ -63,6 +63,10 @@ h2 small{font-size:12px;font-style:normal;font-weight:700;color:var(--sub)}
 .v{font-size:13px;font-weight:800;color:var(--dim)}
 .v.sc{font-size:18px;font-weight:900;color:#fff;font-style:italic}
 .w{margin-top:8px;font-size:12px;font-weight:700;border-radius:10px;padding:5px 9px;color:#ffe28a;background:rgba(244,197,66,.12)}
+.m.mv{border-style:dashed;border-color:rgba(255,255,255,.14)}
+.mt .st.ab{color:#ffc2cf}
+.mvp{margin-top:7px;font-size:13.5px;font-weight:700}
+.mvn{margin-top:3px;font-size:12px;font-weight:700;color:var(--lime)}
 .empty{padding:26px 10px;text-align:center;color:var(--sub);font-size:14px}
 .foot{margin-top:22px;text-align:center;font-size:12px;color:var(--dim)}
 .foot a{color:var(--sub)}
@@ -86,7 +90,18 @@ var CAT = { ms: ["MS", "Men's singles", "#b6f23a"], ws: ["WS", "Women's singles"
 var KIND = { dominant: "Dominant win", standard: "Win", competitive: "Competitive", close: "Close" };
 var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var TEAM = {}, PL = {}, FX = [], ATT = {}, DAY = "", FC = "", FT = "", FP = "", FS = "all", UNSUB = [], READY = { fx: false };
-var db;
+var db, ALLFX = [];
+/* 16 Dec: matches moved off a day. Reasons for the 12 moved on 13 Dec were given by the Club Lead on 16 Dec; later moves carry their own. */
+var HIST_WHY = { "gladiators~samurais_md_3": ["absent", "samurais"], "gladiators~samurais_xd_1": ["time"], "gladiators~spartans_md_3": ["injury", "gladiators"], "gladiators~spartans_md_4": ["injury", "gladiators"], "gladiators~spartans_ms_6": ["injury", "gladiators"], "gladiators~vikings_ms_5": ["injury", "gladiators"], "samurais~spartans_md_3": ["absent", "samurais"], "samurais~spartans_ms_4": ["time"], "samurais~spartans_ms_5": ["time"], "samurais~vikings_md_3": ["absent", "samurais"], "spartans~vikings_ms_4": ["time"], "spartans~vikings_ms_6": ["time"] };
+var MONS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+function movesOf(x) {
+  var o = (x.moves || []).slice(), seen = {}; o.forEach(function (m) { seen[m.d] = 1; });
+  var h = HIST_WHY[x.id]; if (h && !seen["2026-12-13"]) { o.push({ d: "2026-12-13", why: h[0], team: h[1] }); seen["2026-12-13"] = 1; }
+  (x.movedOn || []).forEach(function (d) { if (!seen[d]) { o.push({ d: d, why: "time" }); seen[d] = 1; } });
+  (x.audit || []).forEach(function (a) { var m = /^Not played on (\d{1,2}) ([A-Z][a-z]{2})/.exec(a && a.what || ""); if (m && MONS[m[2]]) { var d = "2026-" + ("0" + MONS[m[2]]).slice(-2) + "-" + ("0" + m[1]).slice(-2); if (!seen[d]) { o.push({ d: d, why: "time" }); seen[d] = 1; } } });
+  return o;
+}
+function movedOff(d) { var o = []; ALLFX.forEach(function (f) { if (!f.pair || f.date === d) return; movesOf(f).forEach(function (m) { if (m.d === d) o.push({ f: f, m: m }); }); }); return o; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function $(id) { return document.getElementById(id); }
 function slNow() { return new Date(Date.now() + 330 * 60000); }
@@ -141,7 +156,7 @@ function render() {
   var done = L.filter(function (f) { return f.status !== "SCHEDULED"; }).sort(function (a, b) { return (b.recAt || 0) - (a.recAt || 0); });
   var todo = L.filter(function (f) { return f.status === "SCHEDULED"; }).sort(function (a, b) { return (waits(a) ? 1 : 0) - (waits(b) ? 1 : 0) || (a.slot == null ? 9999 : +a.slot) - (b.slot == null ? 9999 : +b.slot) || (a.id < b.id ? -1 : 1); });
   $("note").textContent = !L.length ? "The list for " + dLabel(d) + " isn't out yet. It's made at the venue from 3 PM." : (ATT.confirmed ? "Day confirmed. Results are final." : todo.length + " to play · " + done.length + " played") + " · Match points only";
-  if (!L.length) { $("app").innerHTML = '<div class="empty">No matches on the list yet.</div>'; return; }
+  if (!L.length) { var mv0 = movedOff(d); $("app").innerHTML = '<div class="empty">No matches on the list yet.</div>'; return; }
   var tp = {}; TEAMS.forEach(function (t) { tp[t] = 0; }); done.forEach(function (f) { f.pair.forEach(function (t) { if (tp[t] != null) tp[t] += +((f.res || {})[t]) || 0; }); });
   var h = '<div class="tiles">' + TEAMS.slice().sort(function (x, y) { return tp[y] - tp[x]; }).map(function (t) { return '<div class="tile" style="--tc:' + tcol(t) + '">' + (CREST[t] ? '<img src="' + CREST[t] + '" alt="">' : "") + "<b>" + fmt(tp[t]) + "</b><small>" + esc(tname(t)) + "</small></div>"; }).join("") + "</div>";
   h += '<div class="flt tm"><button type="button" data-fc="" class="' + (!FC ? "on" : "") + '">All</button>' + Object.keys(CAT).map(function (c) { var n = L.filter(function (f) { return f.cat === c; }).length; return true ? '<button type="button" data-fc="' + c + '" class="' + (FC === c ? "on" : "") + '" style="--cc:' + CAT[c][2] + '">' + CAT[c][0] + " <small>" + n + "</small></button>" : ""; }).join("") + "</div>";
@@ -155,8 +170,15 @@ function render() {
   var num = {}; todo.forEach(function (f, i) { num[f.id] = i + 1; });
   var T = todo.filter(keep), D = done.filter(keep);
   if (todo.length && FS !== "done") { h += "<h2>Still to play<small>" + T.length + (T.length !== todo.length ? " of " + todo.length : "") + "</small></h2>"; h += T.length ? T.map(function (f) { return card(f, num[f.id], num[f.id] <= 3); }).join("") : '<div class="empty">None for this filter.</div>'; }
+  var MV = FS === "all" ? movedOff(d).filter(function (x) { var f = x.f, sd = x.m.side || {}; return (!FC || f.cat === FC) && (!FT || f.pair[0] === FT || f.pair[1] === FT) && (!FP || [f.pair[0], f.pair[1]].some(function (t) { return (sd[t] || []).indexOf(FP) >= 0; })); }) : [];
+  var mvHtml = MV.length ? "<h2>Moved to a later Sunday<small>" + MV.length + "</small></h2>" + MV.map(function (x) {
+    var f = x.f, m = x.m, a = f.pair[0], b = f.pair[1], sd = m.side || {}, c = CAT[f.cat] || ["?", f.cat, "#fff"], now = f.status === "PLAYED" ? "Played on " + dLabel(f.date) : f.status === "SCHEDULED" ? "On the list for " + dLabel(f.date) : f.status === "WALKOVER" ? "Walkover" : f.status === "SHARED" ? "Shared points" : "Still to play";
+    var why = m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time";
+    var has = (sd[a] || []).length || (sd[b] || []).length;
+    return '<div class="m mv"><div class="mt"><span class="c" style="--cc:' + c[2] + '">' + c[0] + "</span><span>" + esc(tname(a)) + " v " + esc(tname(b)) + '</span><span class="st ' + (m.why === "absent" ? "ab" : m.why === "injury" ? "wo" : "") + '">' + esc(why) + '</span></div><div class="mvp">' + (has ? esc(names(sd[a])) + " v " + esc(names(sd[b])) : "Players not recorded") + '</div><div class="mvn">' + esc(now) + "</div></div>";
+  }).join("") : "";
   if (done.length && FS !== "todo") { h += "<h2>Played<small>" + D.length + (D.length !== done.length ? " of " + done.length : "") + " · latest first</small></h2>"; h += D.length ? D.map(function (f) { return card(f, 0, false); }).join("") : '<div class="empty">None for this filter.</div>'; }
-  $("app").innerHTML = h;
+  $("app").innerHTML = h + mvHtml;
 }
 document.addEventListener("change", function (e) { if (e.target && e.target.id === "pl") { FP = e.target.value || ""; render(); } });
 document.addEventListener("click", function (e) {
@@ -173,6 +195,7 @@ try {
 DAY = pickDay(); render();
 db.collection("teams").get().then(function (q) { q.docs.forEach(function (x) { var o = x.data() || {}; TEAM[x.id] = { name: o.name, color: o.color }; }); render(); }, function () {});
 db.collection("players").get().then(function (q) { q.docs.forEach(function (x) { var o = x.data() || {}; PL[x.id] = o.display || o.first || "Player"; }); render(); }, function () {});
+db.collection("dlFx").onSnapshot(function (q) { ALLFX = q.docs.map(function (x) { var o = x.data(); o.id = x.id; return o; }); render(); }, function () {});
 sub(DAY);
 setInterval(function () { $("live").hidden = !isLive(DAY); }, 60000);
 })();
