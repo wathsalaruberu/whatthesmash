@@ -20,7 +20,7 @@ var CAT = {
   xd: { n: "Mixed Doubles", sh: "XD", size: 2, need: ["m", "f"] }
 };
 var QUOTA = { ms: 12, ws: 3, md: 8, xd: 4 };
-var SKIPPED = 24;                                        /* 14 Dec: from 20 Dec every pair of teams plays one fewer of each type (6 pairs x 4 = 24 not played, 0 points) */           /* slots per team pair: 27 a pair, 162 in all */
+var SKIPPED = 0;                                         /* 16 Dec: nothing is cut in advance; leftovers are settled after the last Sunday */           /* slots per team pair: 27 a pair, 162 in all */
 /* points in eighths: dominant win, standard win, competitive loss, close loss, walkover win, shared (each) */
 var PTS = {
   ms: { dominant: 42, standard: 36, competitive: 6, close: 12, walkover: 36, shared: 18, loss: 0 },
