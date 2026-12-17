@@ -92,7 +92,7 @@ var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
 var TEAM = {}, PL = {}, FX = [], ATT = {}, DAY = "", FC = "", FT = "", FP = "", FS = "all", UNSUB = [], READY = { fx: false };
 var db, ALLFX = [];
 /* 16 Dec: matches moved off a day. Reasons for the 12 moved on 13 Dec were given by the Club Lead on 16 Dec; later moves carry their own. */
-var HIST_WHY = { "gladiators~samurais_md_3": ["absent", "samurais"], "gladiators~samurais_xd_1": ["time"], "gladiators~spartans_md_3": ["injury", "gladiators"], "gladiators~spartans_md_4": ["injury", "gladiators"], "gladiators~spartans_ms_6": ["injury", "gladiators"], "gladiators~vikings_ms_5": ["injury", "gladiators"], "samurais~spartans_md_3": ["absent", "samurais"], "samurais~spartans_ms_4": ["time"], "samurais~spartans_ms_5": ["time"], "samurais~vikings_md_3": ["absent", "samurais"], "spartans~vikings_ms_4": ["time"], "spartans~vikings_ms_6": ["time"] };
+var HIST_WHY = { "gladiators~samurais_md_3": ["absent", "samurais"], "gladiators~samurais_xd_1": ["time"], "gladiators~spartans_md_3": ["injury", "gladiators"], "gladiators~spartans_md_4": ["injury", "gladiators"], "gladiators~spartans_ms_6": ["injury", "gladiators"], "gladiators~vikings_ms_5": ["injury", "gladiators"], "samurais~spartans_md_3": ["absent", "samurais"], "samurais~spartans_ms_4": ["absent", "samurais"], "samurais~spartans_ms_5": ["absent", "samurais"], "samurais~vikings_md_3": ["absent", "samurais"], "spartans~vikings_ms_4": ["absent", "both"], "spartans~vikings_ms_6": ["absent", "both"] };
 var MONS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
 function movesOf(x) {
   var o = (x.moves || []).slice(), seen = {}; o.forEach(function (m) { seen[m.d] = 1; });
@@ -104,7 +104,7 @@ function movesOf(x) {
 function carriedTo(d) { var o = []; if (d < todayStr()) return o; ALLFX.forEach(function (f) { if (!f.pair || f.status !== "PENDING" || f.date === d) return; var w = movesOf(f).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), m = w[w.length - 1]; if (m && m.d < d) o.push({ f: f, m: m, r: m.why === "absent" ? 2 : 0 }); }); return o.sort(function (a, b) { var pa = a.f.pair.join("~"), pb = b.f.pair.join("~"); return a.r - b.r || (pa < pb ? -1 : pa > pb ? 1 : 0) || (a.f.id < b.f.id ? -1 : 1); }); }
 function mvItem(x, nowTxt) {
   var f = x.f, m = x.m, a = f.pair[0], b = f.pair[1], sd = m.side || {}, c = CAT[f.cat] || ["?", f.cat, "#fff"], now = nowTxt || (f.status === "PLAYED" ? "Played on " + dLabel(f.date) : f.status === "SCHEDULED" ? "On the list for " + dLabel(f.date) : f.status === "WALKOVER" ? "Walkover" : f.status === "SHARED" ? "Shared points" : "Still to play");
-  var why = m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time";
+  var why = m.why === "absent" ? (m.team === "both" ? "Both teams' players didn't come" : tname(m.team) + " player didn't come") : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time";
   var has = (sd[a] || []).length || (sd[b] || []).length;
   return '<div class="m mv"><div class="mt"><span class="c" style="--cc:' + c[2] + '">' + c[0] + "</span><span>" + esc(tname(a)) + " v " + esc(tname(b)) + '</span><span class="st ' + (m.why === "absent" ? "ab" : m.why === "injury" ? "wo" : "") + '">' + esc(why) + '</span></div><div class="mvp">' + (has ? esc(names(sd[a])) + " v " + esc(names(sd[b])) : "Players not recorded") + '</div><div class="mvn">' + esc(now) + "</div></div>";
 }
@@ -147,7 +147,7 @@ function side(f, t, right, done) {
 function card(f, num, next) {
   var a = f.pair[0], b = f.pair[1], c = CAT[f.cat] || ["?", f.cat, "#fff"], done = f.status === "PLAYED" || f.status === "WALKOVER", st, mid;
   if (f.status === "PLAYED") { var g = f.games && f.games[0]; st = '<span class="st ok">' + esc(KIND[f.kind] || "Played") + "</span>"; mid = '<span class="v sc">' + (g ? g[0] + "–" + g[1] : "") + "</span>"; }
-  else if (f.status === "WALKOVER") { st = '<span class="st wo">Walkover</span>'; mid = '<span class="v sc">W/O</span>'; }
+  else if (f.status === "WALKOVER") { st = '<span class="st wo">' + (f.kind === "nobody" ? "No points" : "Walkover") + '</span>'; mid = '<span class="v sc">W/O</span>'; }
   else { st = next ? '<span class="st nx">Up next</span>' : '<span class="st">To play</span>'; mid = '<span class="v">v</span>'; }
   var ow = done ? [] : otwNames(f);
   return '<div class="m' + (next ? " next" : "") + '"><div class="mt"><span class="n' + (done ? " ok" : "") + '">' + (done ? "✓" : num) + '</span><span class="c" style="--cc:' + c[2] + '">' + c[0] + "</span><span>" + esc(c[1]) + "</span>" + st + '</div><div class="mr">' + side(f, a, false, done) + mid + side(f, b, true, done) + "</div>" + (ow.length ? '<div class="w">' + esc(ow.join(" & ")) + " on the way · this match waits</div>" : "") + "</div>";
@@ -181,7 +181,7 @@ function render() {
   var MV = FS === "all" ? movedOff(d).filter(function (x) { var f = x.f, sd = x.m.side || {}; return (!FC || f.cat === FC) && (!FT || f.pair[0] === FT || f.pair[1] === FT) && (!FP || [f.pair[0], f.pair[1]].some(function (t) { return (sd[t] || []).indexOf(FP) >= 0; })); }) : [];
   var mvHtml = MV.length ? "<h2>Moved to a later Sunday<small>" + MV.length + "</small></h2>" + MV.map(function (x) {
     var f = x.f, m = x.m, a = f.pair[0], b = f.pair[1], sd = m.side || {}, c = CAT[f.cat] || ["?", f.cat, "#fff"], now = f.status === "PLAYED" ? "Played on " + dLabel(f.date) : f.status === "SCHEDULED" ? "On the list for " + dLabel(f.date) : f.status === "WALKOVER" ? "Walkover" : f.status === "SHARED" ? "Shared points" : "Still to play";
-    var why = m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time";
+    var why = m.why === "absent" ? (m.team === "both" ? "Both teams' players didn't come" : tname(m.team) + " player didn't come") : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time";
     var has = (sd[a] || []).length || (sd[b] || []).length;
     return '<div class="m mv"><div class="mt"><span class="c" style="--cc:' + c[2] + '">' + c[0] + "</span><span>" + esc(tname(a)) + " v " + esc(tname(b)) + '</span><span class="st ' + (m.why === "absent" ? "ab" : m.why === "injury" ? "wo" : "") + '">' + esc(why) + '</span></div><div class="mvp">' + (has ? esc(names(sd[a])) + " v " + esc(names(sd[b])) : "Players not recorded") + '</div><div class="mvn">' + esc(now) + "</div></div>";
   }).join("") : "";
