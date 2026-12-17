@@ -731,9 +731,9 @@ function woUndo(id) {
   }, { save: "Undo walkover", wait: true });
 }
 /* 16 Dec: every move to a later Sunday records why, and who was due to play */
-function whyOpts(f) { var a = f.pair[0], b = f.pair[1]; return [{ v: "time", l: "Ran out of time" }, { v: "absent|" + a, l: tname(a) + ": player didn't come / wouldn't play" }, { v: "absent|" + b, l: tname(b) + ": player didn't come / wouldn't play" }, { v: "injury|" + a, l: tname(a) + ": injury" }, { v: "injury|" + b, l: tname(b) + ": injury" }]; }
+function whyOpts(f) { var a = f.pair[0], b = f.pair[1]; return [{ v: "time", l: "Ran out of time" }, { v: "absent|" + a, l: tname(a) + ": player didn't come / wouldn't play" }, { v: "absent|" + b, l: tname(b) + ": player didn't come / wouldn't play" }, { v: "absent|both", l: "Both teams: players didn't come" }, { v: "injury|" + a, l: tname(a) + ": injury" }, { v: "injury|" + b, l: tname(b) + ": injury" }]; }
 function moveRec(f, d, v) { var p = String(v || "time").split("|"), o = { d: d, why: p[0] }; if (p[1]) o.team = p[1]; var sd = {}; (f.pair || []).forEach(function (t) { sd[t] = (f.side && f.side[t] || []).slice(); }); o.side = sd; return o; }
-function whyWord(m) { return m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "ran out of time"; }
+function whyWord(m) { return m.why === "absent" ? (m.team === "both" ? "both teams' players didn't come" : tname(m.team) + " player didn't come") : m.why === "injury" ? tname(m.team) + " injury" : "ran out of time"; }
 function dropSheet(id) {
   var f = WL.state.FX[id]; if (!f || f.status !== "SCHEDULED" || !helper()) return;
   openSheet("Move to a later Sunday?", '<p class="hint">' + esc(CAT[f.cat].n) + ": " + esc(names(f.side[f.pair[0]])) + " v " + esc(names(f.side[f.pair[1]])) + ". It comes off today's list and goes back to the month's matches still to play. No points change.</p>" + selBox("why", "Why isn't it being played?", whyOpts(f), "time") + '<p class="hint">Ran out of time or injury: played first on a later Sunday. A player who didn\'t come: played last, and if it\'s never played the other team gets a walkover.</p>', function (form) {
@@ -876,7 +876,7 @@ function tkSide(f, t, right) {
 function tkCard(f, num, ro, pres, otw) {
   var a = f.pair[0], b = f.pair[1], c = CAT[f.cat], done = tkDone(f), st, mid;
   if (f.status === "PLAYED") { st = '<span class="tk-st ok">' + esc(kindWord(f.kind) || "Played") + "</span>"; mid = '<span class="tk-v sc">' + scoreLine(f) + "</span>"; }
-  else if (f.status === "WALKOVER") { st = '<span class="tk-st wo">Walkover</span>'; mid = '<span class="tk-v sc">W/O</span>'; }
+  else if (f.status === "WALKOVER") { st = '<span class="tk-st wo">' + (f.kind === "nobody" ? "No points" : "Walkover") + '</span>'; mid = '<span class="tk-v sc">W/O</span>'; }
   else { st = '<span class="tk-st">To play</span>'; mid = '<span class="tk-v">v</span>'; }
   var away = !done && pres ? [a, b].reduce(function (o, t) { return o.concat((f.side && f.side[t] || []).filter(function (p) { return !pres[p]; })); }, []) : [];
   return '<button type="button" class="tk-m' + (done ? " done" : "") + (ro ? " ro" : "") + '"' + (ro ? "" : ' data-act="tkopen" data-v="' + esc(f.id) + '"') + '><div class="tk-top"><span class="tk-n' + (done ? " ok" : "") + '">' + (done ? "✓" : num) + '</span><span class="tk-b" style="--cc:' + TKCOL[f.cat] + '">' + esc((c.sh || f.cat).toUpperCase()) + '</span><span class="tk-cn">' + esc(c.n) + "</span>" + st + "</div>" +
@@ -990,11 +990,11 @@ function mvCard(f, m, note) {
   var a = f.pair[0], b = f.pair[1], sd = m.side || {}, has = (sd[a] || []).length || (sd[b] || []).length, now;
   if (f.status === "PLAYED") now = "Played on " + dLabel(f.date) + " · " + scoreLine(f);
   else if (f.status === "SCHEDULED") now = "On the list for " + dLabel(f.date);
-  else if (f.status === "WALKOVER") now = "Walkover to " + tname((f.res[a] || 0) > 0 ? a : b);
+  else if (f.status === "WALKOVER") now = f.kind === "nobody" ? "Settled: no points for either team" : "Walkover to " + tname((f.res[a] || 0) > 0 ? a : b);
   else if (f.status === "SHARED") now = "Shared points";
   else now = "Still to play";
   if (note) now = note;
-  return '<div class="tk-mv"><div class="tk-mvt"><span class="tk-b" style="--cc:' + TKCOL[f.cat] + '">' + esc((CAT[f.cat].sh || f.cat).toUpperCase()) + "</span><b>" + esc(tname(a)) + " v " + esc(tname(b)) + '</b><span class="why ' + esc(m.why) + '">' + esc(m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time") + "</span></div>" +
+  return '<div class="tk-mv"><div class="tk-mvt"><span class="tk-b" style="--cc:' + TKCOL[f.cat] + '">' + esc((CAT[f.cat].sh || f.cat).toUpperCase()) + "</span><b>" + esc(tname(a)) + " v " + esc(tname(b)) + '</b><span class="why ' + esc(m.why) + '">' + esc(m.why === "absent" && m.team === "both" ? "Both teams' players didn't come" : m.why === "absent" ? tname(m.team) + " player didn't come" : m.why === "injury" ? tname(m.team) + " injury" : "Ran out of time") + "</span></div>" +
     (has ? '<div class="tk-mvp">' + esc(names(sd[a])) + " v " + esc(names(sd[b])) + "</div>" : '<div class="tk-mvp dim">Players not recorded</div>') + '<div class="tk-mvn">' + esc(now) + "</div></div>";
 }
 function tkOrder(q, courts) {
@@ -1128,15 +1128,17 @@ function shortOn(t, cat, d) {
   return m < NEED[cat].m || w < NEED[cat].f;
 }
 function settleSuggest(f) {
-  /* moved because a team's player didn't come: walkover to the other team. Moved for time or injury: shared points.
-     Never moved: checked on the last Sunday; a team without enough players there gives a walkover, otherwise shared points. */
-  var a = f.pair[0], b = f.pair[1], ws = window.WLC && WLC.moveWhys ? WLC.moveWhys(f) : [], ab = ws.filter(function (m) { return m.why === "absent" && (m.team === a || m.team === b); });
-  var abT = {}; ab.forEach(function (m) { abT[m.team] = m.d; });
+  /* One rule for every match (17 Dec): a team whose player didn't come gets nothing; if the other team turned up it gets
+     the walkover; if neither did, nobody gets points. Moved for time or injury: shared points.
+     Never moved: checked on the last Sunday; a team without enough players there counts as not turning up. */
+  var a = f.pair[0], b = f.pair[1], ws = window.WLC && WLC.moveWhys ? WLC.moveWhys(f) : [], ab = ws.filter(function (m) { return m.why === "absent" && (m.team === a || m.team === b || m.team === "both"); });
+  var abT = {}; ab.forEach(function (m) { if (m.team === "both") { abT[a] = abT[a] || m.d; abT[b] = abT[b] || m.d; } else abT[m.team] = m.d; });
   var ks = Object.keys(abT);
   if (ks.length === 1) { var s0 = ks[0]; return { v: "wo_" + (s0 === a ? b : a), why: tname(s0) + " player didn't come on " + dLabel(abT[s0]) }; }
-  if (ks.length > 1) return { v: "shared", why: "Both teams missed a player on different Sundays" };
+  if (ks.length > 1) return { v: "zero", why: "Players from both teams didn't come" + (abT[a] === abT[b] ? " on " + dLabel(abT[a]) : "") };
   if (ws.length) { var lw = ws[ws.length - 1]; return { v: "shared", why: "Moved from " + dLabel(lw.d) + ": " + whyWord(lw) }; }
   var su = WL.sundays(), last = su[su.length - 1], sa = shortOn(a, f.cat, last), sb = shortOn(b, f.cat, last);
+  if (sa && sb) return { v: "zero", why: "Neither team had enough players on " + dLabel(last) };
   if (sa && !sb) return { v: "wo_" + b, why: tname(a) + " didn't have enough players on " + dLabel(last) };
   if (sb && !sa) return { v: "wo_" + a, why: tname(b) + " didn't have enough players on " + dLabel(last) };
   return { v: "shared", why: "Time ran out; both teams had players" };
@@ -1147,11 +1149,11 @@ function settleSheet() {
   if (!lead()) return;
   if (!settleOpen()) return toast("This opens once the last Sunday is confirmed.");
   var L = settleList(); if (!L.length) return toast("Nothing left to settle.");
-  var body = '<p class="hint">' + L.length + " matches weren't played this month. Each has a suggestion: a walkover where a team's player didn't come (or the team didn't have enough players on the last Sunday), otherwise shared points (half a win each). Change any you disagree with, then save.</p>" +
+  var body = '<p class="hint">' + L.length + " matches weren't played this month. Each has a suggestion from one rule: a team whose player didn't come (or that didn't have enough players on the last Sunday) gets nothing, and the other team gets the walkover if it turned up; if neither did, no points for either; otherwise shared points (half a win each). Change any you disagree with, then save.</p>" +
     L.map(function (f) {
       var s = settleSuggest(f), a = f.pair[0], b = f.pair[1];
       return '<div class="st-row"><div class="st-h">' + esc(CAT[f.cat].n) + " · " + esc(tname(a)) + " v " + esc(tname(b)) + "</div><small>" + esc(s.why) + "</small>" +
-        selBox("s_" + f.id, "", [{ v: "wo_" + a, l: "Walkover to " + tname(a) }, { v: "wo_" + b, l: "Walkover to " + tname(b) }, { v: "shared", l: "Shared points (half each)" }, { v: "none", l: "Leave unplayed (0 each)" }], s.v) + "</div>";
+        selBox("s_" + f.id, "", [{ v: "wo_" + a, l: "Walkover to " + tname(a) }, { v: "wo_" + b, l: "Walkover to " + tname(b) }, { v: "shared", l: "Shared points (half each)" }, { v: "zero", l: "No points for either team" }, { v: "none", l: "Leave unplayed for now" }], s.v) + "</div>";
     }).join("");
   openSheet("Settle unplayed matches", body, function (form) {
     var b = fs().batch(), n = 0, su = WL.sundays(), last = su[su.length - 1];
@@ -1159,9 +1161,10 @@ function settleSheet() {
       var el = form.elements["s_" + f.id], v = el ? el.value : "shared", a = f.pair[0], c = f.pair[1], s = settleSuggest(f), res = {}, up;
       if (v === "none") return;
       if (v === "shared") { res[a] = WL.PTS[f.cat].shared; res[c] = WL.PTS[f.cat].shared; up = { status: "SHARED", kind: "shared", res: res, reason: s.why }; }
+      else if (v === "zero") { res[a] = 0; res[c] = 0; up = { status: "WALKOVER", kind: "nobody", res: res, reason: v === s.v ? s.why : "Settled by the Club Lead" }; }
       else { var w = v.slice(3); res[w] = WL.PTS[f.cat].walkover; res[w === a ? c : a] = 0; up = { status: "WALKOVER", kind: "walkover", res: res, reason: v === s.v ? s.why : "Settled by the Club Lead" }; }
       up.games = []; up.settled = last; up.recAt = Date.now(); up.was = { status: "PENDING" }; up.by = me(); up.at = sv();
-      up.audit = (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Settled after the last Sunday: " + (up.status === "SHARED" ? "shared points" : "walkover to " + tname(v.slice(3))) }]);
+      up.audit = (f.audit || []).concat([{ at: Date.now(), by: me(), what: "Settled after the last Sunday: " + (up.status === "SHARED" ? "shared points" : v === "zero" ? "no points for either team" : "walkover to " + tname(v.slice(3))) }]);
       b.update(fs().doc("dlFx/" + f.id), up); n++;
     });
     if (!n) return Promise.resolve("Nothing changed");
