@@ -90,11 +90,11 @@ var HIST_WHY = {
   "gladiators~spartans_ms_6": { d: "2026-12-13", why: "injury", team: "gladiators" },
   "gladiators~vikings_ms_5": { d: "2026-12-13", why: "injury", team: "gladiators" },
   "samurais~spartans_md_3": { d: "2026-12-13", why: "absent", team: "samurais" },
-  "samurais~spartans_ms_4": { d: "2026-12-13", why: "time" },
-  "samurais~spartans_ms_5": { d: "2026-12-13", why: "time" },
+  "samurais~spartans_ms_4": { d: "2026-12-13", why: "absent", team: "samurais" },
+  "samurais~spartans_ms_5": { d: "2026-12-13", why: "absent", team: "samurais" },
   "samurais~vikings_md_3": { d: "2026-12-13", why: "absent", team: "samurais" },
-  "spartans~vikings_ms_4": { d: "2026-12-13", why: "time" },
-  "spartans~vikings_ms_6": { d: "2026-12-13", why: "time" }
+  "spartans~vikings_ms_4": { d: "2026-12-13", why: "absent", team: "both" },
+  "spartans~vikings_ms_6": { d: "2026-12-13", why: "absent", team: "both" }
 };
 function moveWhys(x) {
   var o = (x && x.moves || []).slice(), seen = {};
